@@ -69,6 +69,9 @@ export type ContentFilter = {
 /** Content is the type returned from the msgboard_content RPC. */
 export type Content = { [categoryHash: Hex]: RPCMessage[] }
 
+/** One page from the msgboard_contentPage RPC. Pass `next` back as `after`; `null` means done. */
+export type ContentPage = { content: Content; next: Hex | null }
+
 /** Status is the type returned from the msgboard_status RPC. */
 export type Status = {
   enabled: boolean

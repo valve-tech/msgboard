@@ -1,9 +1,10 @@
-import { type Hex, hexToBytes, zeroHash } from 'viem'
+import { type Hex, hexToBytes, toHex, zeroHash } from 'viem'
 import log from './logger.js'
 import type {
   Config,
   Content,
   ContentFilter,
+  ContentPage,
   DifficultyFactors,
   Logger,
   Message,
@@ -43,6 +44,19 @@ const defaultLogger = (prefix: string, ...args: any[]) => log(prefix, ...args)
  * MsgboardClient can be used for interacting with the msgboard API
  * and performing necessary work to find valid messages.
  */
+/**
+ * Default page size for {@link MsgBoardClient.contentAll}. Valve's public keys accept at most
+ * 296 messages per read while msgboard is free; the node itself allows up to 1,000.
+ */
+export const CONTENT_PAGE_SIZE = 296
+
+/** Block numbers go on the wire as hex quantities; a bigint cannot go into JSON. */
+const toWireFilter = ({ fromBlock, toBlock, ...rest }: ContentFilter) => ({
+  ...rest,
+  ...(fromBlock !== undefined ? { fromBlock: toHex(fromBlock) } : {}),
+  ...(toBlock !== undefined ? { toBlock: toHex(toBlock) } : {}),
+})
+
 export class MsgBoardClient {
   private _difficultyFactors: DifficultyFactors
 
@@ -283,7 +297,40 @@ export class MsgBoardClient {
    * @throws error responses from the RPC
    */
   async content(filter: ContentFilter = {}) {
-    return this.request<Content, [ContentFilter]>({ method: 'msgboard_content', params: [filter] })
+    return this.request<Content, [object]>({ method: 'msgboard_content', params: [toWireFilter(filter)] })
+  }
+
+  /**
+   * Fetches one page of messages, in ascending hash order.
+   * @param request the filter, the page size (`limit`), and `after`: the previous page's `next`
+   * @returns the page, and `next`: pass it back as `after`, or `null` when there are no more
+   * @throws error responses from the RPC
+   */
+  async contentPage(request: Omit<ContentFilter, 'limit'> & { limit: number; after?: Hex | null }) {
+    const { after, ...filter } = request
+    const params = { ...toWireFilter(filter), ...(after ? { after } : {}) }
+    return this.request<ContentPage, [object]>({ method: 'msgboard_contentPage', params: [params] })
+  }
+
+  /**
+   * Fetches every matching message, one page at a time. Each message comes back once,
+   * even when the board changes or a different replica answers between pages.
+   * @param filter optional category and block range, and `pageSize` (default {@link CONTENT_PAGE_SIZE})
+   * @returns the board messages, grouped by category
+   * @throws error responses from the RPC
+   */
+  async contentAll(filter: Omit<ContentFilter, 'limit'> & { pageSize?: number } = {}) {
+    const { pageSize = CONTENT_PAGE_SIZE, ...rest } = filter
+    const all: Content = {}
+    let after: Hex | null = null
+    do {
+      const page: ContentPage = await this.contentPage({ ...rest, limit: pageSize, after })
+      for (const [category, messages] of Object.entries(page.content)) {
+        ;(all[category as Hex] ??= []).push(...messages)
+      }
+      after = page.next
+    } while (after)
+    return all
   }
 
   /**

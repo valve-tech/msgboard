@@ -11,11 +11,7 @@
 # service reads the SAME `message_archive` table (the msgboard-postgres `msgboard-postgres` db) plus the
 # live board over RPC. Deploy via the runbook, NOT by hand:  ansible-playbook ansible/deploy-cosign-archive.yml
 services:
-  # Give the edge Caddy the token it injects upstream (Caddyfile: header_up Authorization
-  # "Bearer {env.COSIGN_ARCHIVE_TOKEN}"). Compose merges this environment onto the base caddy service.
-  caddy:
-    environment:
-      COSIGN_ARCHIVE_TOKEN: ${COSIGN_ARCHIVE_TOKEN:?COSIGN_ARCHIVE_TOKEN must be set (Caddy injects it upstream to cosign-archive)}
+  # The edge Caddy's copy of the token lives on the caddy service in docker-compose.prod.yml.
 
   cosign-archive:
     container_name: cosign-archive

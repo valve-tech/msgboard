@@ -56,6 +56,10 @@ services:
     environment:
       # The games.msgboard.xyz RPC proxy's own key, read by the Caddyfile as {$MBK_GAMES_PROXY}.
       MBK_GAMES_PROXY: ${MBK_GAMES_PROXY:?MBK_GAMES_PROXY unset - run docker compose through msgboard-compose}
+      # The bearer token Caddy injects for cosign-archive.msgboard.xyz. It lived only in the
+      # cosign-archive overlay, so a recreate from this file alone (2026-10-28) dropped it and every
+      # archive read returned 401. Here it survives any recreate, and :? fails closed if unset.
+      COSIGN_ARCHIVE_TOKEN: ${COSIGN_ARCHIVE_TOKEN:?COSIGN_ARCHIVE_TOKEN must be set (Caddy injects it upstream to cosign-archive)}
     networks:
       - msgboard
       - edge
