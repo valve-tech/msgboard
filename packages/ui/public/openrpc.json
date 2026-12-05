@@ -89,7 +89,9 @@
           "params": [
             {
               "name": "filter",
-              "value": {}
+              "value": {
+                "limit": 296
+              }
             }
           ],
           "result": {
@@ -315,6 +317,11 @@
           "toBlock": {
             "$ref": "#/components/schemas/Hex",
             "description": "Upper block bound (hex quantity)."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Most messages to return, counted across all categories. A plain JSON integer, not hex. Valve's public keys require it, from 1 to 296."
           }
         }
       },

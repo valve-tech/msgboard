@@ -325,7 +325,9 @@ All messages on the board, grouped by category hash. Optionally filtered.
   "id": 1,
   "method": "msgboard_content",
   "params": [
-    {}
+    {
+      "limit": 296
+    }
   ]
 }
 ```
@@ -492,6 +494,7 @@ Array of `Hex`.
 | `category` | `Hex` | Restrict to one category hash. |
 | `fromBlock` | `Hex` | Lower block bound (hex quantity). |
 | `toBlock` | `Hex` | Upper block bound (hex quantity). |
+| `limit` | `integer` | Most messages to return, counted across all categories. A plain JSON integer, not hex. Valve's public keys require it, from 1 to 296. |
 
 ### RPCMessage
 

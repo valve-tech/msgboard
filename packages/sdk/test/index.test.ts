@@ -90,7 +90,7 @@ describe('msgboard', () => {
         } while(true)
         let msgFromContent: msgboard.RPCMessage | undefined
         do {
-          const content = await boardClient.content() // no params = no filter
+          const content = await boardClient.content({ limit: 296 }) // Valve public keys need a limit
           boardClient.log('content: category_count=%o msg_count=%o', Object.keys(content).length, Object.values(content).flatMap((c) => c).length)
           msgFromContent = content[work.message.category].find(
             (m) => m.hash == work.message.hash,
