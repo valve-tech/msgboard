@@ -98,7 +98,8 @@ export function makeWorkerBoard(opts: WorkerBoardOptions): BoardClient {
       })
     },
     async content({ category }: { category: Hex }): Promise<Content> {
-      return readClient.content({ category })
+      // Pages in reads Valve's public keys accept (at most 296 messages each).
+      return readClient.contentAll({ category })
     },
   }
 }

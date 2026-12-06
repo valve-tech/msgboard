@@ -54,6 +54,16 @@ describe('snapshotBoard', () => {
     expect([...s.hashes].sort()).toEqual(['0xaa', '0xbb'])
   })
 
+  it('sends a numeric limit of 296, which Valve requires on public keys', async () => {
+    let sent: unknown
+    const fetcher: Fetcher = async (_url, init) => {
+      sent = JSON.parse(String(init?.body)).params
+      return new Response(JSON.stringify({ result: {} }), { status: 200 })
+    }
+    await snapshotBoard(fetcher, 'http://a')
+    expect(sent).toEqual([{ limit: 296 }])
+  })
+
   it('reports a refused method as not-ok rather than as an empty board', async () => {
     // A node that does not serve msgboard and a node with nothing on its board are
     // completely different states. Collapsing them is how the original outage hid.

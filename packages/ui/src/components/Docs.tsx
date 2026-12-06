@@ -77,9 +77,9 @@ export function Docs() {
       },
     },
     content: {
-      shell: { req: curl('msgboard_content', []), res: curlResponse({ [gasMoneyCategory]: [] }) },
+      shell: { req: curl('msgboard_content', [{ limit: 296 }]), res: curlResponse({ [gasMoneyCategory]: [] }) },
       typescript: {
-        req: `const content = await client.content()`,
+        req: `const content = await client.content({ limit: 296 })`,
         res: `type MessageSeed = {
   version: number
   blockHash: Hex

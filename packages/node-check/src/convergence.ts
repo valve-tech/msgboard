@@ -117,7 +117,8 @@ export const snapshotBoard = async (fetcher: Fetcher, endpoint: string): Promise
     // so a node is never recorded as unreachable over an argument-count difference.
     let content: Record<string, unknown>
     try {
-      content = (await rpc(fetcher, endpoint, 'msgboard_content', [{}])) as Record<string, unknown>
+      // Valve's gateway refuses a public-key board read without a numeric limit of 1 to 296.
+      content = (await rpc(fetcher, endpoint, 'msgboard_content', [{ limit: 296 }])) as Record<string, unknown>
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)
       if (!/too many arguments|invalid.*param|at most 0/i.test(message)) throw error

@@ -55,10 +55,22 @@ export type RPCMessage = { [K in keyof Message]: Hex }
 export type Categories = Hex[]
 
 /** Content filter can be used to filter board content responses from the RPC. */
-export type ContentFilter = { category?: Hex; fromBlock?: bigint; toBlock?: bigint }
+export type ContentFilter = {
+  category?: Hex
+  fromBlock?: bigint
+  toBlock?: bigint
+  /**
+   * Most messages to return, counted across all categories. Send a plain number.
+   * Valve's public keys require it, from 1 to 296 (the most that fits under 5 MB).
+   */
+  limit?: number
+}
 
 /** Content is the type returned from the msgboard_content RPC. */
 export type Content = { [categoryHash: Hex]: RPCMessage[] }
+
+/** One page from the msgboard_contentPage RPC. Pass `next` back as `after`; `null` means done. */
+export type ContentPage = { content: Content; next: Hex | null }
 
 /** Status is the type returned from the msgboard_status RPC. */
 export type Status = {
