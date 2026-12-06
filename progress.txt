@@ -1,6 +1,17 @@
 # MsgBoard — Progress
 
-Updated: 2026-12-05
+Updated: 2026-12-06
+
+## NO BACKEND ON vk_demo (2026-12-06, deployed)
+
+- cosign-relay was the last box container on vk_demo. It now has its own key (games role item,
+  `cosign-relay`, api release 20261206062613) and its compose fails closed on MBK_COSIGN_RELAY.
+  0 of 37 containers hold vk_demo. Owner rule: a backend never uses a demo key; valve issues it one.
+- vk_demo's daily cap is per key + client IP (relay rate-id.ts), so our box never drained ProveX's quota.
+- pulsechaincom origins restored (PR #103, live on msgboard.xyz). Owner: keep pulsechaincom origins.
+- waku dropped: not used by anything.
+- Private ansible/ (push to msgboard-ansible): install-msgboard-keys expects 28 keys;
+  switch-container-key has a cosign-relay target.
 
 ## VALVE 296-MESSAGE READ CAP + ARCHIVE 401 (2026-12-05, PR #101, deployed, v0.4.2 on npm)
 
@@ -21,9 +32,6 @@ Updated: 2026-12-05
   test load. Colima now portForwarder: grpc (backup colima.yaml.bak-20261205-175649). Watch it.
 - [ ] upstream drift fails since 2026-10-13: gitlab.com/pulsechaincom/erigon is no longer public and
       no public repo holds the pinned commit. Owner to decide: retire the check or use a mirror.
-- [ ] The history scrub replaced `pulsechaincom` with xxxxxxxxxxxxx: breaks upstream-pin.ts and the
-      erigon-pulse links on the landing page (JoinNetwork.tsx). Owner to decide: restore or keep hidden.
-- [ ] waku: nwaku exited ~2026-11-14, waku.msgboard.xyz 502. The 2026-11-21 decision is overdue.
 
 ## DONE 2026-11-04
 
