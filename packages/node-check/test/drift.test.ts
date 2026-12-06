@@ -11,7 +11,7 @@ import {
 } from '../src/index.js'
 
 const pin: UpstreamPin = {
-  remote: 'https://gitlab.com/xxxxxxxxxxxxx/erigon.git',
+  remote: 'https://gitlab.com/pulsechaincom/erigon.git',
   branch: 'pulse-v3.4.4',
   commit: '78fbcffb8b23fee20deff3e6c5641f23865f98ff',
   reviewed: '2026-09-04',

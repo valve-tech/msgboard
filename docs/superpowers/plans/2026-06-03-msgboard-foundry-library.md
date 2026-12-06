@@ -413,7 +413,7 @@ Solidity helpers for the MsgBoard proof-of-work message board.
 ## Install
 
 ```sh
-forge install xxxxxxxxxxxxx/msgboard
+forge install pulsechaincom/msgboard
 ```
 (then remap to `packages/foundry/src`, or vendor the two files you need.)
 

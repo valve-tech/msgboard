@@ -24,13 +24,13 @@ const teams: Team[] = [
   {
     name: 'PulseChain',
     url: 'https://pulsechain.com',
-    node: 'https://gitlab.com/xxxxxxxxxxxxx/erigon-pulse',
+    node: 'https://gitlab.com/pulsechaincom/erigon-pulse',
     support: { '369': 'pending', '1': 'pending', '943': 'pending' },
   },
   {
     name: 'g4mm4',
     url: 'https://g4mm4.io',
-    node: 'https://gitlab.com/xxxxxxxxxxxxx/erigon-pulse',
+    node: 'https://gitlab.com/pulsechaincom/erigon-pulse',
     support: { '369': 'pending', '1': 'pending', '943': 'pending' },
   },
 ]

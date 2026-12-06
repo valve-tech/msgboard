@@ -50,7 +50,7 @@
   "name": "@msgboard/core",
   "version": "0.0.1",
   "description": "MsgBoard proof-of-work engine (msgpow): pure primitives and encoding",
-  "repository": "gitlab:xxxxxxxxxxxxx/msgboard",
+  "repository": "gitlab:pulsechaincom/msgboard",
   "author": "MsgBoard",
   "license": "MIT",
   "type": "module",

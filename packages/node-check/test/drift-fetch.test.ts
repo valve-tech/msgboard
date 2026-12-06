@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { gitAuthEnv } from "../src/drift-fetch.js";
 
-const remote = "https://gitlab.com/xxxxxxxxxxxxx/erigon.git";
+const remote = "https://gitlab.com/pulsechaincom/erigon.git";
 
 describe("gitAuthEnv", () => {
   it("adds nothing without a token, so local runs stay anonymous", () => {

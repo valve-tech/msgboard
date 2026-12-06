@@ -761,7 +761,7 @@ Expected: build succeeds.
 
 In `packages/ui/src/components/NextSteps.svelte`, find the first card's opening anchor:
 ```svelte
-      <a href="https://gitlab.com/xxxxxxxxxxxxx/msgboard/" class="group flex flex-col p-6 rounded-xl border border-slate-200 dark:border-gray-700 transition-all duration-200 hover:-translate-y-1 bg-white dark:bg-gray-800 shadow-sm">
+      <a href="https://gitlab.com/pulsechaincom/msgboard/" class="group flex flex-col p-6 rounded-xl border border-slate-200 dark:border-gray-700 transition-all duration-200 hover:-translate-y-1 bg-white dark:bg-gray-800 shadow-sm">
 ```
 Replace the `href` (keep the classes) with the internal docs route:
 ```svelte
