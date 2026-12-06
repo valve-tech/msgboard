@@ -51,8 +51,8 @@ describe('hash-router route coverage (parity with the Svelte App.svelte)', () =>
     expect(await screen.findByRole('button', { name: 'chain' })).toBeTruthy()
     // hero word(s) from Welcome — "MsgBoard" appears across several sections
     expect((await screen.findAllByText('MsgBoard')).length).toBeGreaterThan(0)
-    // the "Try it now" hero CTA is unique to the home landing
-    expect(screen.getByRole('button', { name: /try it now/i })).toBeTruthy()
+    // the "Try it now" CTAs (hero and closing section) appear only on the home landing
+    expect(screen.getAllByRole('button', { name: /try it now/i })[0]).toBeTruthy()
   })
 
   it('#/docs → DocsPortal renders the rendered README prose', async () => {

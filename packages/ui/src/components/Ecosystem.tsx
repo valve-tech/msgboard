@@ -54,7 +54,7 @@ const products: Product[] = [
     title: 'Petitions',
     description:
       'Co-signed public statements: sign a statement with your wallet, PoW-stamped to the board, tallied verifiably — every signature is client-recomputed against its EIP-712 digest rather than trusted — with permissionless on-chain finality once a signer batch is settled.',
-    icon: 'mdi:file-sign-outline',
+    icon: 'mdi:file-document-edit-outline',
     href: 'https://petition.msgboard.xyz',
     cta: 'Open Petitions',
     external: true,

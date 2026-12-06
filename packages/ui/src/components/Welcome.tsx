@@ -14,7 +14,7 @@ const chainIcon = (id: string) => `https://gib.show/image/${id}?w=48&h=48&format
 // Scroll to the "Try it" section. Target `#try-it`, the section in Home.tsx, because it is always
 // in the DOM. The old target `#interactive` lives inside the Mechanics tab, so it was absent on the
 // default Chat tab and the `?? 0` fallback sent the reader back to the top of the page instead.
-const scrollToInteractive = () => {
+export const scrollToInteractive = () => {
   document.querySelector('#try-it')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
 
