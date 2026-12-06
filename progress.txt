@@ -1,6 +1,29 @@
 # MsgBoard — Progress
 
-Updated: 2026-11-04
+Updated: 2026-12-05
+
+## VALVE 296-MESSAGE READ CAP + ARCHIVE 401 (2026-12-05, PR #101, deployed, v0.4.2 on npm)
+
+- Cause 1: since 2026-11-28 Valve's gateway refuses a public-key msgboard_content/contentPage
+  without a plain integer `limit` 1..296 (per request; a batch shares 296). Exempt box keys skip it.
+  Broke board-convergence CI, public SDK reads, and cosign/petition browser reads (vk_demo).
+  Fix: ContentFilter.limit, SDK contentPage() + contentAll() (pages 296 at a time), hex block
+  numbers. cosign-web/petition-web use contentAll. Convergence green on master.
+- Cause 2: caddy was recreated from docker-compose.prod.yml alone on 2026-10-28 and lost
+  COSIGN_ARCHIVE_TOKEN (it lived only in the overlay): every cosign/petition archive read was 401
+  for 5.5 weeks. Token now on caddy in prod.yml (fail-closed); deploy-cosign-archive.yml ships
+  prod.yml and asserts caddy holds the token.
+- Private ansible/ (NOT yet in msgboard-ansible repo — push it): ansible.cfg result_format=yaml
+  (core 2.21 removed the yaml callback; every play died at start), cosign-archive prod.yml copy +
+  token guard, deploy-cosign/deploy-petition now ship packages/core + sdk with the app (the box's
+  stale sdk built a bundle without contentAll).
+- This Mac: ENOBUFS bursts (1.04e9 mbuf denials) from Colima's ssh port forwarder under valve-postgres
+  test load. Colima now portForwarder: grpc (backup colima.yaml.bak-20261205-175649). Watch it.
+- [ ] upstream drift fails since 2026-10-13: gitlab.com/pulsechaincom/erigon is no longer public and
+      no public repo holds the pinned commit. Owner to decide: retire the check or use a mirror.
+- [ ] The history scrub replaced `pulsechaincom` with xxxxxxxxxxxxx: breaks upstream-pin.ts and the
+      erigon-pulse links on the landing page (JoinNetwork.tsx). Owner to decide: restore or keep hidden.
+- [ ] waku: nwaku exited ~2026-11-14, waku.msgboard.xyz 502. The 2026-11-21 decision is overdue.
 
 ## DONE 2026-11-04
 
