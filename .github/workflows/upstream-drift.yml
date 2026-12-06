@@ -38,10 +38,11 @@ jobs:
       - run: npm ci
       - run: npm run build --workspace @msgboard/node-check
       - run: npm run test --workspace @msgboard/node-check
-      # Exit 1 drift, 2 cannot check, 3 pin invalid, 4 a watched path vanished.
-      # Every one of them fails the job.
-      # GitLab refuses anonymous git reads from runner IPs, so this needs a
-      # GitLab token with read_repository scope. Without it the job exits 2.
+      # Checks valve-tech/reth (what the fleet runs) and the PulseChain erigon
+      # reference. Exit 1 drift, 2 cannot check, 3 pin invalid, 4 a watched
+      # path vanished; each fails the job. erigon is marked onUnreadable:
+      # 'notice', so losing access to it reports and passes.
+      # GITLAB_TOKEN is sent to gitlab.com only.
       - run: node packages/node-check/dist/drift-cli.js
         env:
           GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}

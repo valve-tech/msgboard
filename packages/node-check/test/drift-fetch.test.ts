@@ -5,6 +5,10 @@ import { gitAuthEnv } from "../src/drift-fetch.js";
 const remote = "https://gitlab.com/pulsechaincom/erigon.git";
 
 describe("gitAuthEnv", () => {
+  it("never sends the GitLab token to another host", () => {
+    expect(gitAuthEnv({ remote: "https://github.com/valve-tech/reth.git", token: "glpat-abc" })).toEqual({});
+  });
+
   it("adds nothing without a token, so local runs stay anonymous", () => {
     expect(gitAuthEnv({ remote })).toEqual({});
     expect(gitAuthEnv({ remote, token: "" })).toEqual({});

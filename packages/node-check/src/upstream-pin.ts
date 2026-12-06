@@ -7,8 +7,46 @@ import type { UpstreamPin } from './drift.js'
  * after reading the upstream diff, in one commit. The check will not do it for
  * you, so it cannot heal itself past a change nobody looked at.
  */
+/**
+ * The msgboard code our fleet runs: valve-tech/reth. This is the primary check,
+ * so an unreadable remote fails the job.
+ */
+export const RETH_PIN: UpstreamPin = {
+  remote: 'https://github.com/valve-tech/reth.git',
+  branch: 'main',
+  commit: 'e356928d4489dfde3389971a734a1606f06d19bc',
+  reviewed: '2026-12-06',
+  watched: {
+    'crates/net/msgboard/src/index.rs': {
+      type: 'blob',
+      oid: '6ea538c22f1e3c9f66e57e566fc8207f68673706',
+      why: 'MsgIndex, the board ordering. A change here reorders every board a client reads.',
+    },
+    'crates/net/msgboard-types/src/pow.rs': {
+      type: 'blob',
+      oid: '5266bdc8ab9ecafe735027491b71b01afc4b2242',
+      why: 'PoWMsg and CheckedPoWMsg: message identity and the work check. The client computes the same ids.',
+    },
+    'crates/net/msgboard/src/rpc_api.rs': {
+      type: 'blob',
+      oid: '300a3e407af9bb7c7ccfb78f19f6cddfece98027',
+      why: 'The JSON-RPC surface the SDK calls: ContentFilter, ContentPageRequest, ContentPage.',
+    },
+    'crates/net/msgboard/src/rpc.rs': {
+      type: 'blob',
+      oid: '14451a6796030deeedcf92e625723db180fe47af',
+      why: 'How that surface is served, including contentPage paging.',
+    },
+  },
+}
+
+/**
+ * The PulseChain erigon reference. Its repo stopped answering our reads on
+ * 2026-10-13, so an unreadable remote is a notice; drift there still fails.
+ */
 export const UPSTREAM_PIN: UpstreamPin = {
   remote: 'https://gitlab.com/pulsechaincom/erigon.git',
+  onUnreadable: 'notice',
   branch: 'pulse-v3.4.4',
   commit: '78fbcffb8b23fee20deff3e6c5641f23865f98ff',
   reviewed: '2026-09-04',
@@ -38,3 +76,6 @@ export const UPSTREAM_PIN: UpstreamPin = {
     },
   },
 }
+
+/** Every upstream the drift job checks, primary first. */
+export const UPSTREAM_PINS: UpstreamPin[] = [RETH_PIN, UPSTREAM_PIN]

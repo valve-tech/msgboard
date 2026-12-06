@@ -24,6 +24,13 @@ export interface UpstreamPin {
   commit: string
   reviewed: string
   watched: Record<string, WatchedObject>
+  /**
+   * What an unreadable remote means. `fail` (the default) exits CannotCheck.
+   * `notice` reports it and passes: for a secondary upstream we may lose access
+   * to, where a red job nobody can act on teaches people to ignore the check.
+   * Drift and vanished paths stay loud either way.
+   */
+  onUnreadable?: 'fail' | 'notice'
 }
 
 /**
@@ -126,6 +133,13 @@ export const checkDrift = async (
     state = await fetchUpstream(pin)
   } catch (err) {
     const why = err instanceof Error ? err.message : String(err)
+    if (pin.onUnreadable === 'notice') {
+      return {
+        exit: DriftExit.Ok,
+        report: `NOTICE: ${pin.remote} ${pin.branch} could not be read, so it was skipped — ${why}`,
+        changed: [],
+      }
+    }
     return {
       exit: DriftExit.CannotCheck,
       report: `CANNOT CHECK: ${pin.remote} ${pin.branch} could not be read — ${why}`,
@@ -156,7 +170,7 @@ export const checkDrift = async (
       `DRIFT: ${pin.branch} is at ${state.commit} and these watched paths changed:`,
       ...changed.map((p) => `  - ${p}`),
       '',
-      `  git -C <erigon> diff ${pin.commit}..${state.commit} -- ${changed.join(' ')}`,
+      `  git -C <${pin.remote}> diff ${pin.commit}..${state.commit} -- ${changed.join(' ')}`,
       '',
       'Read the diff, port what matters, then update the pin in one commit.',
     ]

@@ -29,8 +29,9 @@ export const gitAuthEnv = ({
   remote: string;
   token?: string;
 }): Record<string, string> => {
-  if (!token) return {};
-  const { origin } = new URL(remote);
+  const { origin, hostname } = new URL(remote);
+  // The token is a GitLab token: never send it to any other host.
+  if (!token || hostname !== "gitlab.com") return {};
   const basic = Buffer.from(`oauth2:${token}`).toString("base64");
   return {
     GIT_CONFIG_COUNT: "1",
