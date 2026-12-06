@@ -1,5 +1,6 @@
 import { Icon } from '@iconify/react'
 import { Carousel } from './Carousel'
+import { scrollToInteractive } from './Welcome'
 
 type Step = {
   href: string
@@ -111,12 +112,14 @@ export function NextSteps() {
             Join developers and users worldwide in creating unstoppable Web3 apps with Distributed
             MsgBoard.
           </p>
-          <a
-            href="#try-it"
-            className="inline-flex items-center justify-center px-6 py-3 rounded-full bg-blue-600 text-white hover:bg-blue-700 transition-colors duration-200">
-            Try it Now
+          {/* A button, not href="#try-it": the hash router turns a bare hash into a route and never scrolls. */}
+          <button
+            type="button"
+            onClick={scrollToInteractive}
+            className="inline-flex cursor-pointer items-center justify-center px-6 py-3 rounded-full bg-blue-600 text-white hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 transition-colors duration-200">
+            Try it now
             <Icon icon="mdi:arrow-right" className="w-5 h-5 ml-2" />
-          </a>
+          </button>
         </div>
       </div>
     </div>

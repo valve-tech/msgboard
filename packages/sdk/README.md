@@ -340,6 +340,40 @@ All messages on the board, grouped by category hash. Optionally filtered.
 }
 ```
 
+### msgboard_contentPage
+
+One page of the board, in ascending message-hash order. Pass `next` back as `after` until it is null; each message comes back exactly once.
+
+| Parameter | Type | Required |
+| --- | --- | --- |
+| `request` | `ContentPageRequest` | yes |
+
+**Returns:** `ContentPage`
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "msgboard_contentPage",
+  "params": [
+    {
+      "limit": 296
+    }
+  ]
+}
+```
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "content": {},
+    "next": null
+  }
+}
+```
+
 ### msgboard_addMessage
 
 Submit a proof-of-work message (RLP-encoded) to the board.
@@ -494,7 +528,7 @@ Array of `Hex`.
 | `category` | `Hex` | Restrict to one category hash. |
 | `fromBlock` | `Hex` | Lower block bound (hex quantity). |
 | `toBlock` | `Hex` | Upper block bound (hex quantity). |
-| `limit` | `integer` | Most messages to return, counted across all categories. A plain JSON integer, not hex. Valve's public keys require it, from 1 to 296. |
+| `limit` | `integer` | Most messages to return, counted across all categories. A plain JSON integer, not hex. The node sets no maximum; Valve's gateway requires 1 to 296 on public keys. The result stops at the limit with no cursor, so use msgboard_contentPage to read a larger board. |
 
 ### RPCMessage
 
@@ -527,6 +561,23 @@ Optional second parameter to msgboard_subscribe. Omit it to receive every messag
 | Field | Type | Description |
 | --- | --- | --- |
 | `category` | `Hex` | Deliver only messages in this 32-byte category hash. |
+
+### ContentPageRequest
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `limit` (required) | `integer` | Page size. A plain JSON integer. Valve's public keys accept 1 to 296. |
+| `after` | `any` | The `next` cursor from the previous page. Omit it, or send null, for the first page. |
+| `category` | `Hex` | Restrict to one category hash. |
+| `fromBlock` | `Hex` | Lower block bound (hex quantity). |
+| `toBlock` | `Hex` | Upper block bound (hex quantity). |
+
+### ContentPage
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `content` (required) | `Content` |  |
+| `next` (required) | `any` | Pass this back as `after` for the next page. null means the board is fully read. |
 
 <!-- GENERATED:OPENRPC:END -->
 

@@ -25,6 +25,7 @@ describe('openrpc.json', () => {
       'msgboard_addMessage',
       'msgboard_categories',
       'msgboard_content',
+      'msgboard_contentPage',
       'msgboard_getMessage',
       'msgboard_status',
       'msgboard_subscribe',

@@ -202,7 +202,7 @@ export function Petitions({ workerFactory }: { workerFactory?: () => Worker }) {
       <div className="flex flex-col gap-3 rounded-xl border border-gray-300 bg-white p-5 dark:border-gray-600 dark:bg-gray-950">
         <div className="flex items-center justify-between gap-2">
           <h3 className="flex items-center gap-2 text-sm font-semibold text-gray-800 dark:text-gray-100">
-            <Icon icon="mdi:file-sign-outline" className="size-4 text-indigo-500" />
+            <Icon icon="mdi:file-document-edit-outline" className="size-4 text-indigo-500" />
             Featured petition
           </h3>
           <span className="font-mono text-[11px] text-gray-400">chain:{chainId || '?'}</span>

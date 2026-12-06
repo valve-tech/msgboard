@@ -32,7 +32,9 @@ const gasMoneyCategory = stringToHex('gasmoneyplease', { size: 32 })
  * Reads the active RPC url from the chain store (the Svelte `chain.rpcUrl` derived).
  */
 export function Docs() {
-  const rpcUrl = useChainStore((s) => selectRpcUrl(s))
+  const rawRpcUrl = useChainStore((s) => selectRpcUrl(s))
+  // curl needs an absolute URL; the built-in chains use a same-origin proxy path.
+  const rpcUrl = rawRpcUrl?.startsWith('/') ? `${location.origin}${rawRpcUrl}` : rawRpcUrl
   const initial = readSettings()
   const [lang, setLang] = useState<Lang>(initial.lang)
   const [method, setMethod] = useState<Method>(initial.method)
@@ -43,7 +45,7 @@ export function Docs() {
 
   const curl = (m: string, code: unknown[]) => {
     const json = JSON.stringify({ jsonrpc: '2.0', id: 1, method: m, params: code }, null, 2)
-    return `curl -X POST -H "Content-Type: application/json" -d \`${json}\` ${rpcUrl}`
+    return `curl -X POST -H "Content-Type: application/json" -d '${json}' '${rpcUrl}'`
   }
 
   const code: Record<Method, Situation> = {
@@ -79,7 +81,8 @@ export function Docs() {
     content: {
       shell: { req: curl('msgboard_content', [{ limit: 296 }]), res: curlResponse({ [gasMoneyCategory]: [] }) },
       typescript: {
-        req: `const content = await client.content({ limit: 296 })`,
+        req: `// Pages through the whole board, 296 messages per request.
+const content = await client.contentAll()`,
         res: `type MessageSeed = {
   version: number
   blockHash: Hex

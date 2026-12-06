@@ -94,8 +94,8 @@ export function JoinNetwork() {
                   rel="noopener noreferrer"
                   title="Open-source node code"
                   aria-label="Open-source node code"
-                  className="inline-flex text-gray-400 hover:text-indigo-500 dark:text-gray-500 dark:hover:text-indigo-400">
-                  <Icon icon="mdi:git" className="size-4" />
+                  className="-m-1 inline-flex p-1 text-gray-400 hover:text-indigo-500 dark:text-gray-500 dark:hover:text-indigo-400">
+                  <Icon icon="mdi:git" className="size-5" />
                 </a>
               )}
             </div>
