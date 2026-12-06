@@ -2,6 +2,17 @@
 
 Updated: 2026-12-06
 
+## DRIFT WATCHES RETH; UI REVIEW (2026-12-06, PRs #105 #106, deployed)
+
+- Drift (PR #106): primary pin is valve-tech/reth main (index.rs, msgboard-types pow.rs, rpc_api.rs,
+  rpc.rs); the erigon pin is onUnreadable 'notice'. First green on master since 2026-10-13.
+  Bump RETH_PIN by hand after reading a reth msgboard diff.
+- UI (PR #105): board reads page with contentAll; docs curl fixed; contentPage in OpenRPC; closing
+  CTA scrolls; Petitions icon restored; 28px node links.
+- [ ] Owner copy calls: "Simple API = ❤ Happy Devs 💻" heading style; Waku column; "Distributed
+      MsgBoard" vs "MsgBoard".
+- Status page for the owner: https://claude.ai/artifact/E41DxJgevGbWXxD8wkciMZ
+
 ## NO BACKEND ON vk_demo (2026-12-06, deployed)
 
 - cosign-relay was the last box container on vk_demo. It now has its own key (games role item,
@@ -30,8 +41,6 @@ Updated: 2026-12-06
   stale sdk built a bundle without contentAll).
 - This Mac: ENOBUFS bursts (1.04e9 mbuf denials) from Colima's ssh port forwarder under valve-postgres
   test load. Colima now portForwarder: grpc (backup colima.yaml.bak-20261205-175649). Watch it.
-- [ ] upstream drift fails since 2026-10-13: gitlab.com/pulsechaincom/erigon is no longer public and
-      no public repo holds the pinned commit. Owner to decide: retire the check or use a mirror.
 
 ## DONE 2026-11-04
 
