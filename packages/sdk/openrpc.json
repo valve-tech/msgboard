@@ -102,6 +102,45 @@
       ]
     },
     {
+      "name": "msgboard_contentPage",
+      "summary": "One page of the board, in ascending message-hash order. Pass `next` back as `after` until it is null; each message comes back exactly once.",
+      "params": [
+        {
+          "name": "request",
+          "required": true,
+          "schema": {
+            "$ref": "#/components/schemas/ContentPageRequest"
+          }
+        }
+      ],
+      "result": {
+        "name": "page",
+        "schema": {
+          "$ref": "#/components/schemas/ContentPage"
+        }
+      },
+      "examples": [
+        {
+          "name": "first page",
+          "params": [
+            {
+              "name": "request",
+              "value": {
+                "limit": 296
+              }
+            }
+          ],
+          "result": {
+            "name": "page",
+            "value": {
+              "content": {},
+              "next": null
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "msgboard_addMessage",
       "summary": "Submit a proof-of-work message (RLP-encoded) to the board.",
       "params": [
@@ -321,7 +360,7 @@
           "limit": {
             "type": "integer",
             "minimum": 1,
-            "description": "Most messages to return, counted across all categories. A plain JSON integer, not hex. Valve's public keys require it, from 1 to 296."
+            "description": "Most messages to return, counted across all categories. A plain JSON integer, not hex. The node sets no maximum; Valve's gateway requires 1 to 296 on public keys. The result stops at the limit with no cursor, so use msgboard_contentPage to read a larger board."
           }
         }
       },
@@ -405,6 +444,67 @@
           "category": {
             "$ref": "#/components/schemas/Hex",
             "description": "Deliver only messages in this 32-byte category hash."
+          }
+        }
+      },
+      "ContentPageRequest": {
+        "title": "ContentPageRequest",
+        "type": "object",
+        "required": [
+          "limit"
+        ],
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Page size. A plain JSON integer. Valve's public keys accept 1 to 296."
+          },
+          "after": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Hex"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The `next` cursor from the previous page. Omit it, or send null, for the first page."
+          },
+          "category": {
+            "$ref": "#/components/schemas/Hex",
+            "description": "Restrict to one category hash."
+          },
+          "fromBlock": {
+            "$ref": "#/components/schemas/Hex",
+            "description": "Lower block bound (hex quantity)."
+          },
+          "toBlock": {
+            "$ref": "#/components/schemas/Hex",
+            "description": "Upper block bound (hex quantity)."
+          }
+        }
+      },
+      "ContentPage": {
+        "title": "ContentPage",
+        "type": "object",
+        "required": [
+          "content",
+          "next"
+        ],
+        "properties": {
+          "content": {
+            "$ref": "#/components/schemas/Content"
+          },
+          "next": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Hex"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Pass this back as `after` for the next page. null means the board is fully read."
           }
         }
       }

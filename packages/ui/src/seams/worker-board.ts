@@ -113,7 +113,7 @@ export function makeWorkerBoard(opts: WorkerBoardOptions): BoardClient {
       })
     },
     async content({ category }: { category: Hex }): Promise<Content> {
-      return readClient.content({ category })
+      return readClient.contentAll({ category })
     },
   }
 }
