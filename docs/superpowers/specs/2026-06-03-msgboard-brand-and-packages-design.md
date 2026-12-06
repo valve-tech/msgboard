@@ -36,7 +36,7 @@ framing: the brand is `@msgboard`, and `msgpow` is the `@msgboard/core` package.
 - An older standalone `craftsmanfounder_gitlab/msgboard/msgboard-npmpackage` = `@pulsechain/msgboard`
   v0.0.24 (predecessor of `packages/client`; not the source of truth).
 - The protocol itself lives in the reth fork: `reth-msgboard` + `reth-msgboard-types` crates.
-- Git remotes: `origin` = gitlab.com/xxxxxxxxxxxxx/msgboard, `github` = github.com/xxxxxxxxxxxxxx/msgboard.
+- Git remotes: `origin` = gitlab.com/pulsechaincom/msgboard, `github` = github.com/xxxxxxxxxxxxxx/msgboard.
 - No CI/release config exists in this repo. A reusable GitLab CI template exists at the sibling
   `msgboard-ui/.gitlab-ci.yml`; `forge-std` provides the canonical Foundry-library GitHub Actions.
 
@@ -97,7 +97,7 @@ A single Solidity package (one `foundry.toml`, forge-installable), containing tw
 
 ## Repository and monorepo layout
 
-This monorepo (`gitlab.com/xxxxxxxxxxxxx/msgboard`) is the consolidation point. Proposed
+This monorepo (`gitlab.com/pulsechaincom/msgboard`) is the consolidation point. Proposed
 directory changes:
 
 - `packages/client` → `packages/sdk` (`@msgboard/sdk`).

@@ -8,7 +8,7 @@ import type { UpstreamPin } from './drift.js'
  * you, so it cannot heal itself past a change nobody looked at.
  */
 export const UPSTREAM_PIN: UpstreamPin = {
-  remote: 'https://gitlab.com/xxxxxxxxxxxxx/erigon.git',
+  remote: 'https://gitlab.com/pulsechaincom/erigon.git',
   branch: 'pulse-v3.4.4',
   commit: '78fbcffb8b23fee20deff3e6c5641f23865f98ff',
   reviewed: '2026-09-04',
