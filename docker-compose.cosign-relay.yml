@@ -31,8 +31,8 @@ services:
       RELAY_KEY_943: ${RELAY_KEY_943:?RELAY_KEY_943 must be set (the dedicated cosign relay key, funded on 943; NOT the faucet key)}
       # 369 relay key — the same dedicated cosign relay key, funded on 369. Empty => 369 stays disabled.
       RELAY_KEY_369: ${RELAY_KEY_369:-}
-      # Distinct .env names (RELAY_RPC_*) so we never collide with the box's own RPC_369/RPC_943.
-      RPC_943: ${RELAY_RPC_943:-https://one.valve.city/rpc/vk_demo/evm/943}
-      RPC_369: ${RELAY_RPC_369:-https://one.valve.city/rpc/vk_demo/evm/369}
+      # Its own valve.city key, never the shared demo key: a backend on vk_demo shares the public quota.
+      RPC_943: ${MSGBOARD_RPC_BASE:-https://one.valve.city/rpc}/${MBK_COSIGN_RELAY:?MBK_COSIGN_RELAY unset - run docker compose through msgboard-compose}/evm/943
+      RPC_369: ${MSGBOARD_RPC_BASE:-https://one.valve.city/rpc}/${MBK_COSIGN_RELAY:?MBK_COSIGN_RELAY unset - run docker compose through msgboard-compose}/evm/369
       POW_BITS: ${RELAY_POW_BITS:-20}
       RATE_LIMIT_PER_DAY: ${RELAY_RATE_LIMIT_PER_DAY:-5}
