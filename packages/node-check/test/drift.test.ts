@@ -110,6 +110,21 @@ describe('checkDrift', () => {
     expect(r.report).toContain('CANNOT CHECK')
   })
 
+  it('passes with a notice when a secondary pin cannot be read', async () => {
+    const r = await checkDrift({ ...pin, onUnreadable: 'notice' }, async () => { throw new Error('could not read from remote') })
+    expect(r.exit).toBe(DriftExit.Ok)
+    expect(r.report).toContain('NOTICE')
+  })
+
+  it('still fails a notice-mode pin when a watched path drifts', async () => {
+    const path = Object.keys(pin.watched)[0]!
+    const r = await checkDrift({ ...pin, onUnreadable: 'notice' }, async () => {
+      const u = upstream()
+      return { ...u, objects: { ...u.objects, [path]: 'f'.repeat(40) } }
+    })
+    expect(r.exit).toBe(DriftExit.Drift)
+  })
+
   it('fails loudly when the branch itself is gone', async () => {
     const r = await checkDrift(pin, async () => { throw new Error("couldn't find remote ref pulse-v3.4.4") })
     expect(r.exit).toBe(DriftExit.CannotCheck)

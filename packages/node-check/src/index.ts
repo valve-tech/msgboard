@@ -54,4 +54,4 @@ export {
   type WatchedObject,
 } from './drift.js'
 export { fetchUpstream } from './drift-fetch.js'
-export { UPSTREAM_PIN } from './upstream-pin.js'
+export { RETH_PIN, UPSTREAM_PIN, UPSTREAM_PINS } from './upstream-pin.js'
