@@ -25,12 +25,6 @@ const fmtMult = (x100: bigint): string => `${(Number(x100) / 100).toFixed(2)}x`
 /** Per-table settle status: after the round is co-signed, the player can settle on-chain. */
 type TableStatus = 'idle' | 'playing' | 'settle-pending' | 'settling' | 'landed'
 
-const ERC20_APPROVE_ABI = [
-  { name: 'approve', type: 'function', stateMutability: 'nonpayable',
-    inputs: [{ name: 'spender', type: 'address' }, { name: 'amount', type: 'uint256' }],
-    outputs: [{ name: '', type: 'bool' }] },
-] as const
-
 /**
  * Reference OFF-CHAIN session-game screen (Dice). The template the other session games follow:
  *   1. `useSession({ game, walletClient, chainId })` drives the HouseSession.
@@ -194,7 +188,7 @@ export const DiceScreen = ({
       // ── Approve Chips spend ──────────────────────────────────────────────────────
       await walletClient.writeContract({
         address: deployment.chips,
-        abi: ERC20_APPROVE_ABI,
+        abi: viem.erc20Abi,
         functionName: 'approve',
         args: [deployment.houseChannel, escrowPlayer],
         account: walletClient.account,

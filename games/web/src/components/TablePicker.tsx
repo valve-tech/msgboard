@@ -11,20 +11,6 @@ import { fmtAmount } from './Meta'
 import { Menu } from './Menu'
 import { StakeInput, parseStake } from './StakeInput'
 
-/** Minimal ERC20 approve — Chips has no ABI export in games-core, mirrors DiceScreen's local const. */
-const ERC20_APPROVE_ABI = [
-  {
-    name: 'approve',
-    type: 'function',
-    stateMutability: 'nonpayable',
-    inputs: [
-      { name: 'spender', type: 'address' },
-      { name: 'amount', type: 'uint256' },
-    ],
-    outputs: [{ name: '', type: 'bool' }],
-  },
-] as const
-
 /** ~1 day of blocks at the fleet's ~15s block time (86_400s / 15s) — the "recent rounds" window
  *  reduceTables uses to bias the sort toward tables that are actually being played right now. */
 const WINDOW_BLOCKS = 5760n
@@ -135,7 +121,7 @@ export const TablePicker = ({
         if (!deployment.chips) throw new Error('no Chips token configured on this chain — cannot fund hot liquidity')
         await sendGameTx(deployment, walletClient, {
           address: deployment.chips,
-          abi: ERC20_APPROVE_ABI,
+          abi: viem.erc20Abi,
           functionName: 'approve',
           args: [coinFlipTables, hotAmountWei!],
         })

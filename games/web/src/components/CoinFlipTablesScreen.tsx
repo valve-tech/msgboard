@@ -17,20 +17,6 @@ import { BetTray } from './shell/BetTray'
 import { MetaPanel } from './shell/MetaPanel'
 import { AddressLink, explorerUrl, fmtAmount, InfoDot, MSGBOARD_GAMES_DOCS } from './Meta'
 
-/** Minimal ERC20 approve — Chips has no ABI export in games-core; mirrors TablePicker's local const. */
-const ERC20_APPROVE_ABI = [
-  {
-    name: 'approve',
-    type: 'function',
-    stateMutability: 'nonpayable',
-    inputs: [
-      { name: 'spender', type: 'address' },
-      { name: 'amount', type: 'uint256' },
-    ],
-    outputs: [{ name: '', type: 'bool' }],
-  },
-] as const
-
 const HEADS = 0
 const SIDE_OPTIONS = ['Heads (even)', 'Tails (odd)'] as const
 const ZERO32 = viem.padHex('0x0', { size: 32 })
@@ -273,7 +259,7 @@ export const CoinFlipTablesScreen = ({
     for (const o of sessionRounds) if (!openedByRound.has(o.roundId)) openedByRound.set(o.roundId, o)
     const mine = myAddress?.toLowerCase()
     const myRounds = [...openedByRound.values()]
-      .filter((o) => !mine || o.player.toLowerCase() === mine)
+      .filter((o) => !!mine && o.player.toLowerCase() === mine)
       .sort((a, b) => (b.openedAtBlock > a.openedAtBlock ? 1 : b.openedAtBlock < a.openedAtBlock ? -1 : 0))
     return { myRounds, settledByRound, refundedByRound }
   }, [tableEvents.events, sessionRounds, myAddress, refundedLocal])
@@ -331,7 +317,7 @@ export const CoinFlipTablesScreen = ({
       // 1. Approve the Chips stake to the tables contract (ERC-20; open() pulls it via transferFrom).
       await sendGameTx(deployment, walletClient!, {
         address: deployment.chips,
-        abi: ERC20_APPROVE_ABI,
+        abi: viem.erc20Abi,
         functionName: 'approve',
         args: [cft, stake],
       })

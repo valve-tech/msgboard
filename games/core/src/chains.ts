@@ -26,7 +26,9 @@ export const randomAddress: Record<GamesChainId, viem.Hex | undefined> = {
 
 export const defaultRpc: Record<GamesChainId, string> = {
   31337: 'http://127.0.0.1:8545',
-  943: 'https://rpc-testnet-pulsechain.g4mm4.io',
+  // The games proxy, not rpc.v4.testnet.pulsechain.com: that node quotes ~2.2M gwei gas, so a wallet
+  // pricing from it cannot afford a bet on faucet funds. (rpc-testnet-pulsechain.g4mm4.io no longer resolves.)
+  943: 'https://games.msgboard.xyz/rpc/evm/943',
   // rpc.pulsechain.com silently dropped the bring-up deploy txs (accepted, never mined,
   // nonce stayed 0) — g4mm4 carried them straight away. Stick with g4mm4 on mainnet.
   369: 'https://rpc-pulsechain.g4mm4.io',

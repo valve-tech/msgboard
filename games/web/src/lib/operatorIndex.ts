@@ -55,13 +55,15 @@ export const foldOperatorTables = (events: OperatorEvent[]): OperatorTableCard[]
 }
 
 /** Fold the player's rounds: merge indexed RoundOpened with this session's optimistic opens, keep only
- *  the connected wallet's rounds (newest first by open block), and index the Settled/Refunded terminals. */
+ *  the connected wallet's rounds (newest first by open block), and index the Settled/Refunded terminals.
+ *  No wallet means no rounds are yours: `myRounds` is empty, and `openedByRound` still holds every round. */
 export const foldOperatorRounds = (
   events: OperatorEvent[],
   sessionRounds: OperatorOpenedLog[],
   myAddress?: Hex,
 ): {
   myRounds: OperatorOpenedLog[]
+  openedByRound: Map<string, OperatorOpenedLog>
   settledByRound: Map<string, OperatorSettledLog>
   refundedByRound: Set<string>
 } => {
@@ -77,9 +79,9 @@ export const foldOperatorRounds = (
   for (const o of sessionRounds) if (!openedByRound.has(o.roundId)) openedByRound.set(o.roundId, o)
   const mine = myAddress?.toLowerCase()
   const myRounds = [...openedByRound.values()]
-    .filter((o) => !mine || o.player.toLowerCase() === mine)
+    .filter((o) => !!mine && o.player.toLowerCase() === mine)
     .sort((x, y) => (y.openedAtBlock > x.openedAtBlock ? 1 : y.openedAtBlock < x.openedAtBlock ? -1 : 0))
-  return { myRounds, settledByRound, refundedByRound }
+  return { myRounds, openedByRound, settledByRound, refundedByRound }
 }
 
 /** The operator's latest metadata URI (last MetadataSet wins), or undefined. Case-insensitive match. */
