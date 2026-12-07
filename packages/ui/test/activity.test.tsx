@@ -39,7 +39,7 @@ describe('boardActivity', () => {
     expect(a.buckets).toHaveLength(12)
     expect(a.buckets.reduce((n, b) => n + b.count, 0)).toBe(3)
     expect(a.buckets[0].from).toBe(100n)
-    expect(a.buckets[11].to).toBeGreaterThanOrEqual(230n)
+    expect(a.buckets[11].to).toBe(230n)
   })
 
   it('handles an empty board', async () => {

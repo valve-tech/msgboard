@@ -54,7 +54,7 @@ export function boardActivity(content: Content, latestBlock: bigint | null) {
     const size = (head - oldest) / BigInt(BUCKETS) + 1n
     for (let i = 0; i < BUCKETS; i++) {
       const from = oldest + size * BigInt(i)
-      buckets.push({ from, to: from + size - 1n, count: 0 })
+      buckets.push({ from, to: from + size - 1n < head ? from + size - 1n : head, count: 0 })
     }
     for (const p of posts) buckets[Number((p.block - oldest) / size)].count++
   }
