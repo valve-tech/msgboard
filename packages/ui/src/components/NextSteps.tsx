@@ -109,8 +109,7 @@ export function NextSteps() {
 
         <div className="mt-12 text-center">
           <p className="text-slate-600 dark:text-gray-300 mb-4">
-            Join developers and users worldwide in creating unstoppable Web3 apps with Distributed
-            MsgBoard.
+            Join developers and users worldwide in creating unstoppable Web3 apps with MsgBoard.
           </p>
           {/* A button, not href="#try-it": the hash router turns a bare hash into a route and never scrolls. */}
           <button

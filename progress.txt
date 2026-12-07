@@ -9,9 +9,10 @@ Updated: 2026-12-06
   Bump RETH_PIN by hand after reading a reth msgboard diff.
 - UI (PR #105): board reads page with contentAll; docs curl fixed; contentPage in OpenRPC; closing
   CTA scrolls; Petitions icon restored; 28px node links.
-- [ ] Owner copy calls: "Simple API = ❤ Happy Devs 💻" heading style; Waku column; "Distributed
-      MsgBoard" vs "MsgBoard".
-- Status page for the owner: https://claude.ai/artifact/E41DxJgevGbWXxD8wkciMZ
+- Owner copy calls (2026-12-06): API heading restyled (no mono, no emoji); Waku column kept; the
+  product name is "MsgBoard" (not "Distributed MsgBoard").
+- Backends fail closed without their own key: cosign-archive, cosign-relay, cast-watcher,
+  landing-house no longer fall back to vk_demo.
 
 ## NO BACKEND ON vk_demo (2026-12-06, deployed)
 

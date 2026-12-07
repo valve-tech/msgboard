@@ -37,7 +37,7 @@ export function Footer() {
         })}
       </div>
       <div>
-        © {new Date().getFullYear()} Distributed MsgBoard. All rights reserved.
+        © {new Date().getFullYear()} MsgBoard. All rights reserved.
         <br />
         Built with ❤️ for the decentralized web.
       </div>
