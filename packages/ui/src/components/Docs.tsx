@@ -149,7 +149,7 @@ type Message = MessageSeed & {
 
   return (
     <div className="flex flex-col items-center justify-center px-4 py-16 gap-4 border-y border-gray-200 dark:border-gray-700 overflow-hidden bg-gray-50 dark:bg-gray-900">
-      <h2 className="text-3xl font-bold font-mono p-4">Simple API = ❤️ Happy Devs 💻</h2>
+      <h2 className="text-3xl font-bold text-slate-900 dark:text-gray-100 p-4">Simple API = Happy Devs</h2>
       <div className="flex flex-row flex-wrap items-center justify-center gap-3">
         <a
           href="https://github.com/valve-tech/msgboard"

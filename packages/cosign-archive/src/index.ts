@@ -17,7 +17,7 @@
  *
  * Env:
  *   DATABASE_URL           (required) Postgres connection to the shared message_archive table.
- *   MSGBOARD_RPC           board-chain RPC. Default https://one.valve.city/rpc/vk_demo/evm/943.
+ *   MSGBOARD_RPC           board-chain RPC, with this service's own valve.city key. Required.
  *   MSGBOARD_CHAIN_ID      board chain id (1 | 369 | 943). Default 943.
  *   PORT                   listen port. Default 4040.
  *   HOST                   bind interface. Default 0.0.0.0 (requires COSIGN_ARCHIVE_TOKEN).
@@ -38,7 +38,9 @@ import type { Content } from '@msgboard/sdk'
 import { archiveServer, createArchive, loadTeamFile } from '@msgboard/history'
 
 const databaseUrl = process.env.DATABASE_URL
-const rpcUrl = process.env.MSGBOARD_RPC ?? 'https://one.valve.city/rpc/vk_demo/evm/943'
+// No default: a backend on the shared demo key uses up its public quota, so it must fail closed.
+const rpcUrl = process.env.MSGBOARD_RPC
+if (!rpcUrl) throw new Error('MSGBOARD_RPC is required (a URL with this service\'s own valve.city key)')
 const chainId = Number(process.env.MSGBOARD_CHAIN_ID ?? 943)
 const port = Number(process.env.PORT ?? 4040)
 const host = process.env.HOST ?? '0.0.0.0'

@@ -16,7 +16,7 @@
  *      VAULT_FLOOR (coins, default 100): below this VAULT (account 0) balance the watcher stops
  *      SPENDING on pool maintenance — casts still go out (settling open games is an
  *      obligation), but no new pools are inked until the vault is refilled.
- *      MSGBOARD_RPC (default the keyed vk_demo valve endpoint for CHAIN): a node running
+ *      MSGBOARD_RPC (required; a URL with this service's own valve.city key): a node running
  *      the msgboard_ module. After each cast the watcher posts a compact settlement notice
  *      to MsgBoard (category msgboard-games, proof-of-work stamp, no gas) — the venue's
  *      coordination trail that archive.msgboard.xyz keeps queryable. Failures are non-fatal.
@@ -122,7 +122,9 @@ const main = async () => {
 
   // The venue's town crier: a PoW-stamped MsgBoard notice per settlement — costs work, not
   // gas, so it keeps running even when the vault is too dry to spend.
-  const msgboardRpc = env.MSGBOARD_RPC || `https://one.valve.city/rpc/vk_demo/evm/${CHAIN}`
+  // No vk_demo default: a backend on the shared demo key uses up its public quota.
+  const msgboardRpc = env.MSGBOARD_RPC
+  if (!msgboardRpc) throw new Error('MSGBOARD_RPC required (a URL with this service\'s own valve.city key)')
   const board = new MsgBoardClient(
     viem.createPublicClient({ transport: viem.http(msgboardRpc) }) as ConstructorParameters<typeof MsgBoardClient>[0],
   )

@@ -55,6 +55,8 @@ const wasmStamper: Stamper = async ({ category, data, workMultiplier, workDiviso
 
 const main = async () => {
   if (!env.MNEMONIC) throw new Error('MNEMONIC required')
+  // Without these, runLandingHouse falls back to the shared vk_demo URLs in liveConfig.
+  if (!env.RPC || !env.MSGBOARD_RPC) throw new Error('RPC and MSGBOARD_RPC required (URLs with this service\'s own valve.city key)')
   const houseSigner = houseSignerFromMnemonic(env.MNEMONIC, Number(HOUSE_INDEX))
 
   // The deploy greps the `landing house on chain 943` prefix; the address tells the operator which

@@ -18,7 +18,6 @@ type ChainConfig = {
   chain: Chain
   keyEnv: string
   rpcEnv: string
-  defaultRpc: string
 }
 
 const CHAIN_CONFIG: Record<RelayChainId, ChainConfig> = {
@@ -26,19 +25,20 @@ const CHAIN_CONFIG: Record<RelayChainId, ChainConfig> = {
     chain: pulsechainV4,
     keyEnv: 'RELAY_KEY_943',
     rpcEnv: 'RPC_943',
-    defaultRpc: 'https://one.valve.city/rpc/vk_demo/evm/943',
   },
   369: {
     chain: pulsechain,
     keyEnv: 'RELAY_KEY_369',
     rpcEnv: 'RPC_369',
-    defaultRpc: 'https://one.valve.city/rpc/vk_demo/evm/369',
   },
 }
 
+// No default: a backend on the shared demo key uses up its public quota, so it must fail closed.
 function rpcUrl(chainId: RelayChainId): string {
   const cfg = CHAIN_CONFIG[chainId]
-  return process.env[cfg.rpcEnv] ?? cfg.defaultRpc
+  const url = process.env[cfg.rpcEnv]
+  if (!url) throw new Error(`${cfg.rpcEnv} is required (a URL with the relay's own valve.city key)`)
+  return url
 }
 
 /** Reads the relay's funded key for a chain from env. NEVER log the return value. */
@@ -50,7 +50,9 @@ function relayKey(chainId: RelayChainId): Hex | undefined {
 
 /** The chain ids this relay instance will submit to — i.e. which have a funded key configured. */
 export function enabledChains(): RelayChainId[] {
-  return ([943, 369] as const).filter((id) => relayKey(id) !== undefined)
+  const enabled = ([943, 369] as const).filter((id) => relayKey(id) !== undefined)
+  for (const id of enabled) rpcUrl(id) // a funded chain without its RPC fails at startup, not mid-submit
+  return enabled
 }
 
 /** The relay's sponsor address for a chain, or undefined if no key is configured for it. */
