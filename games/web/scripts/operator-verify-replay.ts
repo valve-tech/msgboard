@@ -58,12 +58,11 @@ const main = async () => {
     await Promise.all([eventsFor(CURRENT, DEPLOY_BLOCK, head), ...RETIRED.map((a) => eventsFor(a, retiredFrom, head))])
   ).flat()
 
-  // Fold with no address filter (myAddress undefined = every player's rounds).
-  const { myRounds, settledByRound, refundedByRound } = foldOperatorRounds(events, [], undefined)
-  const openedByRound = new Map<string, (typeof myRounds)[number]>(myRounds.map((o) => [o.roundId, o]))
+  // No wallet: `openedByRound` holds every player's rounds.
+  const { openedByRound, settledByRound, refundedByRound } = foldOperatorRounds(events, [], undefined)
 
   console.log(
-    `${myRounds.length} rounds opened · ${settledByRound.size} settled · ${refundedByRound.size} refunded\n`,
+    `${openedByRound.size} rounds opened · ${settledByRound.size} settled · ${refundedByRound.size} refunded\n`,
   )
 
   let checked = 0

@@ -90,6 +90,7 @@ describe('OperatorCoinFlipScreen trust chrome is unskinnable', () => {
       React.createElement(OperatorCoinFlipScreen, {
         deployment,
         trustAcknowledged: false,
+        myAddress: PLAYER as `0x${string}`, // the ledger lists only the connected wallet's rounds
       }),
     )
 

@@ -59,6 +59,12 @@ describe('foldOperatorRounds', () => {
     expect(myRounds.map((r) => r.roundId)).toEqual([R2, R1]) // block 20 before block 10
   })
 
+  it('with no wallet, labels no round as yours but still indexes every round', () => {
+    const { myRounds, openedByRound } = foldOperatorRounds([opened(R1, ME, 10n)], [], undefined)
+    expect(myRounds).toEqual([])
+    expect([...openedByRound.keys()]).toEqual([R1])
+  })
+
   it('marks a refunded round', () => {
     const events: OperatorEvent[] = [
       opened(R1, ME, 10n),

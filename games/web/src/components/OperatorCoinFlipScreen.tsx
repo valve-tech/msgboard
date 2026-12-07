@@ -24,20 +24,6 @@ import { BetTray } from './shell/BetTray'
 import { MetaPanel } from './shell/MetaPanel'
 import { AddressLink, explorerUrl, fmtAmount, InfoDot, MSGBOARD_GAMES_DOCS } from './Meta'
 
-/** Minimal ERC20 approve — Chips has no ABI export in games-core; mirrors CoinFlipTablesScreen's local const. */
-const ERC20_APPROVE_ABI = [
-  {
-    name: 'approve',
-    type: 'function',
-    stateMutability: 'nonpayable',
-    inputs: [
-      { name: 'spender', type: 'address' },
-      { name: 'amount', type: 'uint256' },
-    ],
-    outputs: [{ name: '', type: 'bool' }],
-  },
-] as const
-
 const HEADS = 0
 const SIDE_OPTIONS = ['Heads (even)', 'Tails (odd)'] as const
 const ZERO32 = viem.padHex('0x0', { size: 32 })
@@ -322,7 +308,7 @@ export const OperatorCoinFlipScreen = ({
       // 1. Approve the stake in the table's token to the ESCROW — open() pulls it via GameEscrow.
       await sendGameTx(deployment, walletClient!, {
         address: table.token,
-        abi: ERC20_APPROVE_ABI,
+        abi: viem.erc20Abi,
         functionName: 'approve',
         args: [plan.approveTo, stake],
       })

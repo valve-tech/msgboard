@@ -7,10 +7,9 @@
  * one-time GameEscrow `setPlayerGame` consent — so this is a logic-level end-to-end of the UI bet path
  * against the real deployed contracts. The steps:
  *   1. depositBankroll — the operator funds its bankroll (0 on live), so a bet can open.
- *   2. ink            — simulate the validator node service inking fresh preimages into the offset-0
- *                       STAKED pool at (CHIPS, tierPrice) — the exact (token, price) `open()` heats via
- *                       `_heatBoundStaked`. Native/price-0 ink only fills the free pool and does NOT
- *                       replenish what operator rounds consume (exhausted at head: 13/13 consumed).
+ *   2. ink            — if the 64-slot STAKED pool holding the next slot is not inked yet, simulate the
+ *                       validator service inking it at (CHIPS, tierPrice) — the exact (token, price)
+ *                       `open()` heats via `_heatBoundStaked`. Usually the live pool already has slots.
  *   3. setPlayerGame  — the player's one-time consent (GameEscrow reverts PlayerNotConsented without it).
  *   4. open()         — approve + open, with the UI's own location math.
  *   5. refundStale()  — mine past STALE_BLOCKS and reclaim the stake (asserted: stake fully returned).
@@ -97,34 +96,35 @@ const isConsumed = (tierPrice: bigint) => async (k: bigint): Promise<boolean> =>
  * GameBase requires providers to have inked at exactly this (token, price). Native/price-0 only
  * fills the free pool and will not make a staked heat succeed.
  */
-const inkFresh = async (n: number, tierPrice: bigint) => {
-  const stakeEach = BigInt(n) * tierPrice
+const inkFresh = async (k: bigint, tierPrice: bigint) => {
+  // Mirrors games/e2e/scripts/actor-common.ts inkValidatorStakedPool: one full pool per validator at
+  // poolStart, staked from the validator's Random custody (handoff), skipped if that pool already exists.
+  const poolStart = (k / OPERATOR_POOL_SIZE) * OPERATOR_POOL_SIZE
+  const needed = OPERATOR_POOL_SIZE * tierPrice
   for (const v of SUBSET) {
+    const section: Info = { provider: v, callAtChange: false, durationIsTimestamp: false, duration: 12n, token: CHIPS, price: tierPrice, offset: poolStart, index: 0n }
+    const pointer = (await pub.readContract({ address: RANDOM, abi: randomAbi, functionName: 'pointer', args: [section] })) as viem.Hex
+    if (pointer !== viem.zeroAddress) {
+      console.log(`  validator ${v.slice(0, 8)}… pool ${poolStart} already inked on live`)
+      continue
+    }
     await rpc('anvil_setBalance', [v, viem.toHex(10n ** 20n)])
     await rpc('anvil_impersonateAccount', [v])
-    // Fund + approve so Random can pull the staked price when inking a priced section.
-    await send(OPERATOR, CHIPS, ERC20_ABI, 'transfer', [v, stakeEach])
-    await send(v, CHIPS, ERC20_ABI, 'approve', [RANDOM, stakeEach])
-    const section: Info = {
-      provider: v,
-      callAtChange: false,
-      durationIsTimestamp: false,
-      duration: 12n,
-      token: CHIPS,
-      price: tierPrice,
-      offset: 0n,
-      index: 0n,
-    }
-    for (let j = 0; j < n; j++) {
-      const preimage = viem.keccak256(viem.keccak256(viem.toHex(`fork-rehearsal-${v}-${j}`)))
-      await send(v, RANDOM, randomAbi, 'ink', [section, preimage])
-    }
+    await send(OPERATOR, CHIPS, ERC20_ABI, 'transfer', [v, needed])
+    await send(v, CHIPS, ERC20_ABI, 'approve', [RANDOM, needed])
+    await send(v, RANDOM, randomAbi, 'handoff', [v, CHIPS, -needed])
+    const preimages = viem.concatHex(
+      Array.from({ length: Number(OPERATOR_POOL_SIZE) }, (_p, j) => viem.keccak256(viem.keccak256(viem.toHex(`fork-rehearsal-${v}-${poolStart + BigInt(j)}`)))),
+    )
+    await send(v, RANDOM, randomAbi, 'ink', [{ ...section, offset: 0n }, preimages])
+    console.log(`  validator ${v.slice(0, 8)}… inked pool ${poolStart}`)
   }
 }
 
 const startAnvil = async (): Promise<ChildProcess> => {
   const forkBlock = process.env.FORK_BLOCK
-  const args = ['--fork-url', FORK_RPC, '--chain-id', String(CHAIN_ID), '--silent', ...(forkBlock && forkBlock !== 'head' ? ['--fork-block-number', forkBlock] : [])]
+  // 943 is pre-Cancun: anvil >= 1.x defaults to a later hardfork and rejects eth_call ("Excess blob gas not set").
+  const args = ['--fork-url', FORK_RPC, '--chain-id', String(CHAIN_ID), '--hardfork', 'shanghai', '--silent', ...(forkBlock && forkBlock !== 'head' ? ['--fork-block-number', forkBlock] : [])]
   const anvil = spawn('anvil', args, { stdio: 'ignore' })
   for (let i = 0; i < 60; i++) {
     try {
@@ -159,11 +159,10 @@ const main = async () => {
     // 2. Simulate the validator node service replenishing the exhausted offset-0 staked pool
     // at the same (CHIPS, tierPrice) the UI will heat — not the free native/price-0 pool.
     const tierPrice = (await pub.readContract({ address: COINFLIP, abi: operatorCoinFlipAbi, functionName: 'tierPriceOf', args: [TABLE_ID, STAKE] })) as bigint
-    console.log(`validators: ink a fresh preimage each into the offset-0 staked pool (tier ${fmt(tierPrice)} Chips)`)
-    await inkFresh(1, tierPrice)
-
     // 3. The UI bet path: probe the next slot → build the staked locations → consent → approve → open.
     const heatIndex = await nextOperatorHeatIndex(isConsumed(tierPrice))
+    console.log(`validators: make sure the staked pool holding slot ${heatIndex} is inked (tier ${fmt(tierPrice)} Chips)`)
+    await inkFresh(heatIndex, tierPrice)
     const locations = operatorHeatLocations(SUBSET, heatIndex, CHIPS, tierPrice)
     console.log(`player: bet — next slot index ${heatIndex}, tier ${fmt(tierPrice)} Chips (UI location math)`)
 
