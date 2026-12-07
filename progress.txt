@@ -1,6 +1,42 @@
 # MsgBoard — Progress
 
-Updated: 2026-12-06
+Updated: 2026-12-07
+
+## FOUR TRACKS IN PARALLEL (2026-12-07, PRs #109-#114, all deployed)
+
+- Activity tab (#110 #114): msgboard.xyz ?tab=activity shows the live board (totals, categories, posts per
+  block range, 20 newest). The board holds ~120 blocks, so it shows minutes, not history.
+- Archive: the box `indexer` records every message for 1, 369, 943, 11155111 in message_archive
+  (2.39M rows since 06-06). Only cosign/petition reads are public (cosign-archive, 943 + 369 petitions).
+- Petitions on 369 (#111, v0.5.0 on npm): PetitionSignatures 0x5c19966f1771185af96a9f97510c133756e0d32c
+  (369, ~485 PLS total). Petition id binds chainId (chainless ids valid on 943 only). Archive reads now
+  filter by chain (they did not). Archive 5xx bodies no longer echo upstream error text (it quoted the
+  keyed RPC URL); a redacted copy goes to the log. Live 369 petition + signature + on-chain settle passed.
+- HouseChannel on 943 (#113): new 0x2bb42bf409284e4b424e6fa6c103e42a7e746ee4 (block 26094143) ships the
+  claimForfeit fix and C1 (open(terms, sig, params) reverts EscrowTooSmall below GamePayouts.maxPayout).
+  500,000 Chips moved from the old pool. Web, house-service, indexer repointed (indexer reads both). Landing
+  flip keeps the old address as its EIP-712 anchor. Live: underfunded open reverts; a round settled 1.98 Chips.
+- Operator UI (#112): open/settle/verify pass on live 943. The 943 wallet RPC was a dead g4mm4 host, now
+  games.msgboard.xyz/rpc/evm/943. No-wallet ledger and approve-ABI fixes. New operator-live-rehearsal.ts.
+  Refund proven on a fork only: the cast-watcher refunds stalls itself, so live Refund needs the watcher down.
+- Chain 1 split CLOSED: fixed 09-09 by reth 0c8b0a02f (msg/1 registers before network start). Probed 12-07:
+  1 32/32, 369 36/36, 943 83/83 shared; the sibling replicas are already trusted peers.
+- Tidy: PR #82 closed (superseded by #101/#105); #94 merged; stale local branches deleted; viem example uses
+  contentAll (#109). waku: ignored by owner; nwaku exited, nothing uses it.
+- Private ansible: deploy-cosign-archive ships packages/history + smokes 369 (msgboard-ansible 6d40130);
+  deploy-games-indexer `-e reindex=true` forces a fresh ponder schema (183ed4e).
+
+Open from this round:
+- [ ] Archive history view (messages/day, all-time per chain): stats endpoint in @msgboard/history, Caddy
+      route with CORS, archive redeploy.
+- [ ] Owner: accept the operator refund fork proof, or pause the 943 cast-watcher ~35 min for a live one.
+- [ ] Watch: 943 cast-watcher casts after the 12-07 23:15 restart (no rounds opened yet to prove it).
+- [ ] DiceScreen open path signs with a demo house key; the live HouseChannel rejects it.
+- [ ] Before any 369 HouseChannel deploy: deploy-house.ts with the forge build; check for MCOPY.
+- [ ] Petition settled counts: VITE_PETITION_INDEXER_URL + PETITION_ADDR_{943,369} not set (both chains).
+- [ ] board-convergence CI cannot see a replica split (gateway pins one replica): add a per-replica check or
+      alert on reth_msgboard_peer_sessions==0. direct-b-evm-1 msg/1 sessions churn (unknown peer).
+- [ ] No CI job runs the packages/ui test suite.
 
 ## DRIFT WATCHES RETH; UI REVIEW (2026-12-06, PRs #105 #106, deployed)
 
@@ -93,15 +129,7 @@ in any .env, Caddyfile or backup under the three app dirs.
 
 ## OPEN BRANCHES
 
-- [ ] PR #82 paged board reads (msgboard_contentPage), all suites pass locally; awaiting review.
-- [ ] deps/dependabot-safe-overrides (npm override pins not in master); fix/landing-card-gap-and-
-      ecosystem ("Built on MsgBoard" section). Decide each.
 - fix/parity-gate-native-symbol (3092d47) is the valve session's; local only, not pushed.
-
-## SNOOZED — DO NOT RAISE BEFORE 2026-11-21
-
-- waku: the 502 on waku.msgboard.xyz, nwaku's 0 peers, the Waku→MsgBoard relay mirror. The owner
-  expects to drop waku entirely; decide on 2026-11-21. Do not mention it before then.
 
 ## OPEN TODO LIST (backfilled 2026-10-21 from git + Claude's memory notes; date = last confirmed)
 
@@ -116,17 +144,12 @@ Bots on the box (checked 2026-10-22)
 - NOT a todo: landing-house and chip-faucet log only when a player asks; silence = idle.
 
 Chain / node
-- [ ] Chain 1: the two replicas hold different boards (29 vs 0). UNASSIGNED. (09-08)
 - [ ] Sepolia: reth 893a593 drops msgboard_*; fix is branch valve/msgboard-comparator-guard. (09-08)
 - [ ] reth: gas estimates not capped by sender balance (send-max fails on reth, works on erigon). (09-09)
 - [ ] Watch: 943 raffle tx-confirm timeouts. (07-23)
 - NOT a todo: the public 369 board never matches ours (public nodes run legacy PoW). By design.
 
 Contracts — redeploys and mainnet gates (owner go needed)
-- [ ] HouseChannel redeploy on 943 (no 369 deployment exists): claimForfeit fix, C1 (escrow cap),
-      drop dead require at GamePayouts:304. Holds 500,000 test Chips, 0 tPLS. Fix before any 369
-      deploy. (rechecked 10-21)
-- [ ] Cast-watcher fleet runs pre-forfeit code; redeploy before the 369 rollout. (08-13)
 - [ ] 369 deploy of ZkTable / HoldemTableN / FlipBookX. Needs treasury address, x402 token(s),
       valve_deployer funded on 369. (08-08)
 - [ ] CoinFlip off mainnet until the @gibs/random fix ships, or the owner defers it. (08-08)
@@ -139,11 +162,7 @@ Contracts — redeploys and mainnet gates (owner go needed)
 - [ ] StealthMessenger: add an ERC-5564 known-answer test vector. (07-24)
 
 Product
-- [ ] Operator UI: owner's live-943 walkthrough (open → settle → verify → refund). (09-12)
-- [ ] Operator UI slice 2+: boosted bets, buy-chips, per-table theming, 369. Minor: the no-wallet
-      ledger labels others' rounds as yours; duplicated approve ABI. (08-23)
-- [ ] Petitions: 943 only (contract.ts has no 369); petition id lacks chainId; petition-web uses
-      the global chain selector, not the petition's chain. (rechecked 10-21)
+- [ ] Operator UI slice 2+: boosted bets, buy-chips, per-table theming, 369. (08-23)
 - [ ] Whisper: no room membership gate; ZK setup is a dev ceremony; DMs unbuilt. (07-24)
 - [ ] Cosign-web execTransaction submit untested against a live Safe. (06-29)
 - [ ] Games: dispute-replay mirrors for firewalk/heist/hilo/poker/blackjack; generic ZK settle
