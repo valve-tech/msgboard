@@ -133,7 +133,7 @@ contract SettleWithProofTest is Test {
         t.paramsHash = keccak256(_params());
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(pkHouse, ch.openTermsDigest(t));
         vm.prank(playerWallet);
-        ch.open(t, abi.encodePacked(r, s, v));
+        ch.open(t, abi.encodePacked(r, s, v), _params());
     }
 
     // --- the happy path: a real proof settles, funds conserved, payout matches Track-1 math ---
@@ -196,7 +196,7 @@ contract SettleWithProofTest is Test {
         t.paramsHash = keccak256(_params());
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(pkHouse, ch.openTermsDigest(t));
         vm.prank(playerWallet);
-        ch.open(t, abi.encodePacked(r, s, v));
+        ch.open(t, abi.encodePacked(r, s, v), _params());
 
         // the fixture proof was made for the 0x..01 / 0x..08 commits; against this table it must fail.
         vm.expectRevert();

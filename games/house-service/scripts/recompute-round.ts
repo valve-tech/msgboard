@@ -83,6 +83,7 @@ const houseChannelAbi = [
         { name: 'paramsHash', type: 'bytes32' },
       ] },
       { name: 'houseSig', type: 'bytes' },
+      { name: 'params', type: 'bytes' },
     ] },
   { name: 'settleWithSeeds', type: 'function', stateMutability: 'nonpayable', outputs: [],
     inputs: [
@@ -182,7 +183,7 @@ async function main(): Promise<void> {
   await send(publicClient, walletClient, '[1/3] approve',
     { address: D.chips, abi: erc20ApproveAbi, functionName: 'approve', args: [D.houseChannel, escrowPlayer] })
   await send(publicClient, walletClient, '[2/3] open',
-    { address: D.houseChannel, abi: houseChannelAbi as Abi, functionName: 'open', args: [terms, houseSig] })
+    { address: D.houseChannel, abi: houseChannelAbi as Abi, functionName: 'open', args: [terms, houseSig, params] })
   const settleHash = await send(publicClient, walletClient, '[3/3] settleWithSeeds',
     { address: D.houseChannel, abi: houseChannelAbi as Abi, functionName: 'settleWithSeeds',
       args: [tableId, serverSeed, clientSeed, params] })

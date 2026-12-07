@@ -13,14 +13,14 @@
  *                                        real-money arcade's `houseCategory`.
  *
  * The house key only ever SIGNS (EIP-712 co-sign + PoW board posts); it needs no funds. The EIP-712
- * domain `verifyingContract` is the already-deployed 943 HouseChannel (`DEPLOYMENT_943.houseChannel`) —
+ * domain `verifyingContract` is `LANDING_VERIFYING_CONTRACT` (the retired 943 HouseChannel, pinned) —
  * it is never called on-chain in optimistic mode, it just anchors the signing domain both sides share.
  */
 import { type Hex } from 'viem'
 import { coinflip, type Game, type Stamper } from '@msgboard/games'
 import { landingHouseCategory } from '@msgboard/settle'
 import { runBoardHouse, type HouseSigner, type RunHouseOpts } from './runHouse'
-import { DEPLOYMENT_943, DEFAULT_LIMITS } from './liveConfig'
+import { DEPLOYMENT_943, DEFAULT_LIMITS, LANDING_VERIFYING_CONTRACT } from './liveConfig'
 import type { Limits } from './openReview'
 
 export interface LandingHouseOpts {
@@ -33,7 +33,7 @@ export interface LandingHouseOpts {
   /** MsgBoard RPC. Defaults to the 943 deployment. */
   boardRpc?: string
   /**
-   * EIP-712 domain `verifyingContract`. Defaults to the deployed 943 HouseChannel — never called in
+   * EIP-712 domain `verifyingContract`. Defaults to LANDING_VERIFYING_CONTRACT — never called in
    * optimistic mode, only anchors the shared signing domain.
    */
   houseChannel?: Hex
@@ -56,7 +56,7 @@ export function landingHouseConfig(opts: LandingHouseOpts): RunHouseOpts {
     rpcUrl: opts.rpcUrl ?? DEPLOYMENT_943.rpcUrl,
     boardRpc: opts.boardRpc ?? DEPLOYMENT_943.boardRpc,
     chainId,
-    houseChannel: opts.houseChannel ?? DEPLOYMENT_943.houseChannel,
+    houseChannel: opts.houseChannel ?? LANDING_VERIFYING_CONTRACT,
     houseSigner: opts.houseSigner,
     limits: opts.limits ?? DEFAULT_LIMITS,
     games: [coinflip] as Game<unknown>[],

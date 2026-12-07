@@ -104,6 +104,69 @@ library GamePayouts {
         balanceHouse = pot - payout;
     }
 
+    /// The escrow ceiling: the richest payout `settle` can produce for (gameId, params, stake), over every
+    /// possible `r`. HouseChannel.open requires escrowPlayer + escrowHouse >= this, so a permissionless
+    /// recompute settle can always pay a winner. `known` is false for a gameId `settle` does not mirror
+    /// (those games settle only by co-signed state, never by recompute). Params are validated exactly as
+    /// `settle` validates them. Games with a choosable winning `r` reuse the settle function itself.
+    function maxPayout(uint8 gameId, bytes memory params, uint256 stake)
+        internal pure returns (bool known, uint256 m)
+    {
+        known = true;
+        if (gameId == 1) {
+            m = _dice(0, params, stake); // roll 0 is under every valid target: the fixed win payout
+        } else if (gameId == 2 || gameId == 6) {
+            m = _limbo(LIMBO_U_SPACE - 1, params, stake); // top result = LIMBO_MAX_TARGET: always a win
+        } else if (gameId == 9) {
+            m = _monte(abi.decode(params, (uint256)), params, stake); // r == pick wins
+        } else if (gameId == 10) {
+            (uint256 targetX100, uint256 mode) = abi.decode(params, (uint256, uint256));
+            require(targetX100 >= DICEX2_MIN_TARGET && targetX100 <= DICEX2_MAX_TARGET, "dicex2: target out of range");
+            require(mode <= 1, "dicex2: bad mode");
+            m = stake * _dicex2MultX100(targetX100, mode) / HUNDREDTHS;
+        } else if (gameId == 3 || gameId == 7) {
+            // bucket = popcount of the low row bits; r = 2^k - 1 lands in bucket k
+            for (uint256 k = 0; k <= (gameId == 3 ? 16 : 12); k++) {
+                uint256 p = gameId == 3 ? _plinko((1 << k) - 1, params, stake) : _pachinko((1 << k) - 1, params, stake);
+                if (p > m) m = p;
+            }
+        } else if (gameId == 8) {
+            (uint256 segments,) = abi.decode(params, (uint256, uint256));
+            for (uint256 i = 0; i == 0 || i < segments; i++) { // i == 0 runs first, so _wheel validates segments
+                uint256 p = _wheel(i, params, stake);
+                if (p > m) m = p;
+            }
+        } else if (gameId == 4) {
+            uint256 picks = abi.decode(params, (uint256[])).length;
+            require(picks >= 1 && picks <= 10, "keno: picks 1..10");
+            for (uint256 hits = 0; hits <= picks; hits++) {
+                uint256 mult = _edgedX100(GameTables.kenoFair(picks, hits));
+                if (mult > HUNDREDTHS && stake * mult / HUNDREDTHS > m) m = stake * mult / HUNDREDTHS;
+            }
+        } else if (gameId == 11) {
+            uint256 bet = abi.decode(params, (uint256));
+            require(bet <= 2, "baccarat: bad bet");
+            m = stake * (bet == 0 ? 200 : bet == 1 ? 195 : 900) / HUNDREDTHS;
+        } else if (gameId == 12) {
+            uint256 bet = abi.decode(params, (uint256));
+            require(bet <= 2, "dragon-tiger: bad bet");
+            m = stake * (bet == 2 ? 1200 : 200) / HUNDREDTHS;
+        } else if (gameId == 13) {
+            uint256 bet = abi.decode(params, (uint256));
+            require(bet <= 1, "andar-bahar: bad bet");
+            m = stake * (bet == 0 ? 190 : 200) / HUNDREDTHS;
+        } else if (gameId == 24) {
+            m = stake * CASCADE_MAX_MULT_X100 / HUNDREDTHS;
+        } else if (gameId == 25) {
+            for (uint256 pocket = 0; pocket < ROULETTE_POCKETS; pocket++) { // r % 37 == pocket
+                uint256 p = _roulette(pocket, params, stake);
+                if (p > m) m = p;
+            }
+        } else {
+            known = false;
+        }
+    }
+
     /// dice (gameId 1): roll-under target in hundredths of a percent. Ports diceMultiplierX100 +
     /// settleRound from src/games/dice.ts using the EXACT TS operation order:
     ///   multX100 = (ROLL_SPACE - EDGE_BPS) * ROLL_SPACE / targetX100 / HUNDREDTHS
@@ -164,11 +227,14 @@ library GamePayouts {
         bool bUnder = roll2 < targetX100;
         bool win = mode == 0 ? (aUnder && bUnder) : (aUnder || bUnder);
         if (!win) return 0;
+        return stake * _dicex2MultX100(targetX100, mode) / HUNDREDTHS;
+    }
+
+    function _dicex2MultX100(uint256 targetX100, uint256 mode) private pure returns (uint256) {
         uint256 winCountScaled = mode == 0
             ? targetX100 * targetX100
             : DICE_ROLL_SPACE * DICE_ROLL_SPACE - (DICE_ROLL_SPACE - targetX100) * (DICE_ROLL_SPACE - targetX100);
-        uint256 multX100 = DICEX2_NUM / winCountScaled;
-        return stake * multX100 / HUNDREDTHS;
+        return DICEX2_NUM / winCountScaled;
     }
 
     // ============================ seeded 52-card deck (mirror src/cards.ts) ============================
@@ -293,7 +359,7 @@ library GamePayouts {
         uint8[52] memory deck = _shuffle(r);
         uint256 jokerRank = _rank(deck[0]);
         uint256 turn = 0; // 0 andar, 1 bahar
-        uint256 winner = 2; // sentinel; a match is guaranteed (3 of the joker rank remain)
+        uint256 winner = 2; // sentinel, never kept: 3 of the joker rank remain, so a match always comes
         for (uint256 i = 1; i < DECK_SIZE; i++) {
             if (_rank(deck[i]) == jokerRank) {
                 winner = turn;
@@ -301,7 +367,6 @@ library GamePayouts {
             }
             turn = turn == 0 ? 1 : 0;
         }
-        require(winner != 2, "andar-bahar: no match"); // unreachable for a full deck
         uint256 multX100 = winner == bet ? (bet == 0 ? 190 : 200) : 0;
         return stake * multX100 / HUNDREDTHS;
     }

@@ -103,7 +103,7 @@ contract HouseChannelUnitTest is Test {
     function _open(OpenTerms memory t) internal {
         bytes memory sig = _signHouseTerms(t); // hoist: vm.prank affects only the very next call
         vm.prank(playerWallet);
-        ch.open(t, sig);
+        ch.open(t, sig, abi.encode(uint256(5000)));
     }
 
     function _state(bytes32 tableId, uint64 nonce, uint256 bp, uint256 bh, uint8 mode, uint8 gameId)
@@ -178,7 +178,7 @@ contract HouseChannelUnitTest is Test {
         bytes memory sig = _signHouseTerms(t);
         vm.prank(address(0xDEAD)); // not terms.player
         vm.expectRevert(HouseChannel.NotPlayer.selector);
-        ch.open(t, sig);
+        ch.open(t, sig, abi.encode(uint256(5000)));
     }
 
     function test_openRejectsExpired() public {
@@ -188,7 +188,7 @@ contract HouseChannelUnitTest is Test {
         vm.warp(block.timestamp + 1);
         vm.prank(playerWallet);
         vm.expectRevert(HouseChannel.Expired.selector);
-        ch.open(t, sig);
+        ch.open(t, sig, abi.encode(uint256(5000)));
     }
 
     function test_openRejectsClockTooLow() public {
@@ -197,7 +197,7 @@ contract HouseChannelUnitTest is Test {
         bytes memory sig = _signHouseTerms(t);
         vm.prank(playerWallet);
         vm.expectRevert(HouseChannel.BadClock.selector);
-        ch.open(t, sig);
+        ch.open(t, sig, abi.encode(uint256(5000)));
     }
 
     function test_openRejectsClockTooHigh() public {
@@ -206,7 +206,7 @@ contract HouseChannelUnitTest is Test {
         bytes memory sig = _signHouseTerms(t);
         vm.prank(playerWallet);
         vm.expectRevert(HouseChannel.BadClock.selector);
-        ch.open(t, sig);
+        ch.open(t, sig, abi.encode(uint256(5000)));
     }
 
     function test_openRejectsZeroPlayerKey() public {
@@ -215,7 +215,7 @@ contract HouseChannelUnitTest is Test {
         bytes memory sig = _signHouseTerms(t);
         vm.prank(playerWallet);
         vm.expectRevert(HouseChannel.NotPlayer.selector);
-        ch.open(t, sig);
+        ch.open(t, sig, abi.encode(uint256(5000)));
     }
 
     function test_openRejectsPlayerKeyEqualsHouseKey() public {
@@ -224,7 +224,7 @@ contract HouseChannelUnitTest is Test {
         bytes memory sig = _signHouseTerms(t);
         vm.prank(playerWallet);
         vm.expectRevert(HouseChannel.NotPlayer.selector);
-        ch.open(t, sig);
+        ch.open(t, sig, abi.encode(uint256(5000)));
     }
 
     function test_openRejectsAlreadyLiveTable() public {
@@ -233,7 +233,7 @@ contract HouseChannelUnitTest is Test {
         bytes memory sig2 = _signHouseTerms(t); // freshly signed, otherwise identical
         vm.prank(playerWallet);
         vm.expectRevert(HouseChannel.BadStatus.selector);
-        ch.open(t, sig2);
+        ch.open(t, sig2, abi.encode(uint256(5000)));
     }
 
     function test_openRejectsInsufficientHousePool() public {
@@ -242,7 +242,40 @@ contract HouseChannelUnitTest is Test {
         bytes memory sig = _signHouseTerms(t);
         vm.prank(playerWallet);
         vm.expectRevert(HousePoolBase.InsufficientPool.selector);
-        ch.open(t, sig);
+        ch.open(t, sig, abi.encode(uint256(5000)));
+    }
+
+    // C1: a house-signed table whose pot cannot cover the richest payout must not open. Dice target 5000
+    // pays 1.98x, so a 200 stake needs a pot of 396: escrowHouse 195 is one short, 196 is exact.
+    function test_openRejectsEscrowBelowCeiling() public {
+        OpenTerms memory t = _baseTerms(TID);
+        t.escrowHouse = 195;
+        bytes memory sig = _signHouseTerms(t);
+        vm.prank(playerWallet);
+        vm.expectRevert(HouseChannel.EscrowTooSmall.selector);
+        ch.open(t, sig, abi.encode(uint256(5000)));
+
+        t.escrowHouse = 196;
+        _open(t);
+    }
+
+    function test_openRejectsParamsNotMatchingHash() public {
+        OpenTerms memory t = _baseTerms(TID); // paramsHash binds target 5000
+        bytes memory sig = _signHouseTerms(t);
+        vm.prank(playerWallet);
+        vm.expectRevert(HouseChannel.BadParams.selector);
+        ch.open(t, sig, abi.encode(uint256(9000))); // a richer-looking target cannot slip past the hash
+    }
+
+    // A co-sign-only game (no GamePayouts mirror, e.g. mines = 5) has no recompute settle to protect,
+    // so open() ignores params and does not bound the escrow.
+    function test_openCoSignOnlyGameSkipsCeiling() public {
+        OpenTerms memory t = _baseTerms(TID);
+        t.gameId = 5;
+        t.escrowHouse = 0;
+        _open(t);
+        (,,,,, HouseChannel.Status status,,,,,,,,,,) = ch.tables(TID);
+        assertEq(uint8(status), uint8(HouseChannel.Status.Live));
     }
 
     // ============================ WrongTable (both call sites) ============================
@@ -435,7 +468,7 @@ contract HouseChannelUnitTest is Test {
     // this is in-scope for the default profile (no zkverify/zkm2 build involved).
 
     uint256 internal constant PROOF_ESCROW_PLAYER = 1_000;
-    uint256 internal constant PROOF_ESCROW_HOUSE = 500;
+    uint256 internal constant PROOF_ESCROW_HOUSE = 980; // covers the 1.98x ceiling of a target-5000 dice round
     uint256 internal constant PROOF_POT = PROOF_ESCROW_PLAYER + PROOF_ESCROW_HOUSE;
 
     function _proofParams() internal pure returns (bytes memory) {

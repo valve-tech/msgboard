@@ -45,10 +45,10 @@ import { verifyOpenTermsSig } from '@msgboard/settle/openTerms'
 import { otherSide, type FlipSide, type FlipFeedRecord } from './coinflip'
 
 /**
- * The deployed 943 HouseChannel — the EIP-712 domain `verifyingContract` both the landing player and
- * the house bot bind to. It is NEVER called on-chain in optimistic (play-money) mode; it only anchors
- * the shared signing domain so both sides' co-signatures recover against the same address. Mirrors
- * `DEPLOYMENT_943.houseChannel` in `@msgboard/games-house-service` (liveConfig).
+ * The EIP-712 domain `verifyingContract` both the landing player and the house bot bind to: the
+ * retired 943 HouseChannel, pinned. It is NEVER called on-chain in optimistic (play-money) mode; it only
+ * anchors the shared signing domain so both sides' co-signatures recover against the same address.
+ * Mirrors `LANDING_VERIFYING_CONTRACT` in `@msgboard/games-house-service` (liveConfig).
  */
 export const LANDING_HOUSE_CHANNEL = '0xd0fe186fd3ad3d5766d2fd8af35215ab5d3dfc94' as viem.Hex
 

@@ -72,7 +72,7 @@ contract SettleWithSeedsTest is Test {
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(pkHouse, ch.openTermsDigest(t));
         bytes memory sig = abi.encodePacked(r, s, v);
         vm.prank(playerWallet);
-        ch.open(t, sig);
+        ch.open(t, sig, _params());
     }
 
     function test_honestWinPaysPlayer() public {

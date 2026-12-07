@@ -1,9 +1,13 @@
 /**
  * Deploy the PATCHED HouseChannel and configure it — one operator script.
  *
- * The live HouseChannel (0x5787…) predates the funds-safety fixes (gameId binding in settle,
- * disputeFromOpen refund floor, gameId emitted in Opened). This deploys the patched contract
- * against the EXISTING Chips token, then runs configureHouse (setHouseKey → mint → fund).
+ * Deploys the patched contract against the EXISTING Chips token, then runs configureHouse
+ * (setHouseKey → optional mint → fund). With MIGRATE_FROM set, it first withdraws the retired
+ * channel's idle pool so the new one is funded from it.
+ *
+ *   forge build   # in games/contracts: the deploy reads forge-out (shanghai)
+ *   PRIVATE_KEY=<valve_deployer> MIGRATE_FROM=<old channel> npx tsx scripts/deploy-house.ts             # dry run
+ *   DEPLOY_EXECUTE=1 PRIVATE_KEY=<valve_deployer> MIGRATE_FROM=<old channel> npx tsx scripts/deploy-house.ts
  *
  * PULSECHAIN GAS: every transaction is sent LEGACY (type-0) with a gas price read live from the
  * chain and buffered (scripts/gas.ts). Default EIP-1559 estimation is NOT used — on PulseChain the
@@ -21,6 +25,10 @@ const ownableAbi = [
   { name: 'houseKey', type: 'function', inputs: [], outputs: [{ type: 'address' }], stateMutability: 'view' },
   { name: 'housePool', type: 'function', inputs: [], outputs: [{ type: 'uint256' }], stateMutability: 'view' },
   { name: 'chips', type: 'function', inputs: [], outputs: [{ type: 'address' }], stateMutability: 'view' },
+] as const satisfies viem.Abi
+
+const withdrawAbi = [
+  { name: 'withdrawHouse', type: 'function', inputs: [{ name: 'amount', type: 'uint256' }], outputs: [], stateMutability: 'nonpayable' },
 ] as const satisfies viem.Abi
 
 export interface DeployHouseChannelOpts {
@@ -80,7 +88,7 @@ export interface DeployAndConfigureResult {
  */
 export async function deployAndConfigureHouse(opts: DeployAndConfigureOpts): Promise<DeployAndConfigureResult> {
   const { walletClient, publicClient, abi, bytecode, chips, houseKey, treasury, fund, bufferBps } = opts
-  if (fund > treasury) throw new Error(`fund (${fund}) exceeds treasury (${treasury})`)
+  if (treasury > 0n && fund > treasury) throw new Error(`fund (${fund}) exceeds treasury (${treasury})`)
 
   const fee = await resolveLegacyFee(publicClient, { bufferBps })
 
@@ -110,39 +118,53 @@ async function main(): Promise<void> {
   /* eslint-disable no-console */
   const fs = await import('node:fs')
   const path = await import('node:path')
-  const { mnemonicToAccount } = await import('viem/accounts')
+  const { mnemonicToAccount, privateKeyToAccount } = await import('viem/accounts')
 
   const RPC = process.env.RPC_URL ?? 'https://rpc.v4.testnet.pulsechain.com'
   const CHAIN_ID = Number(process.env.CHAIN_ID ?? 943)
-  const CHIPS = (process.env.CHIPS ?? '0xA5276259e544C86438566cB28cc87daCce060910') as viem.Hex
-  const TREASURY = BigInt(process.env.TREASURY ?? 1_000_000n * 10n ** 18n)
+  // the live 943 Chips (valve-owned games stack); its owner is the chip-faucet key, so set TREASURY=0
+  // and fund from Chips the deployer already holds (or from MIGRATE_FROM below).
+  const CHIPS = (process.env.CHIPS ?? '0x81f130c7d9Ff020F46f3B01918424173F8D5ca64') as viem.Hex
+  const TREASURY = BigInt(process.env.TREASURY ?? 0n)
   const FUND = BigInt(process.env.FUND ?? 500_000n * 10n ** 18n)
-  const HOUSE_INDEX = Number(process.env.HOUSE_ACCOUNT_INDEX ?? 1) // house signer = derived index 1
-  const BUFFER_BPS = BigInt(process.env.GAS_BUFFER_BPS ?? 20_000n)
+  // optional: the retired HouseChannel whose idle pool the owner withdraws first (same owner key).
+  const MIGRATE_FROM = process.env.MIGRATE_FROM as viem.Hex | undefined
   const EXECUTE = process.env.DEPLOY_EXECUTE === '1'
 
+  // PRIVATE_KEY (valve_deployer) is owner AND house key — the single testnet identity. The older
+  // MNEMONIC form keeps index 0 as owner and HOUSE_ACCOUNT_INDEX (default 1) as house signer.
+  const pk = process.env.PRIVATE_KEY
   const mnemonic = process.env.MNEMONIC
-  if (!mnemonic) throw new Error('set MNEMONIC in the environment (games/contracts/.env)')
-  const owner = mnemonicToAccount(mnemonic) // account index 0 = owner/deployer
-  const house = mnemonicToAccount(mnemonic, { addressIndex: HOUSE_INDEX })
+  if (!pk && !mnemonic) throw new Error('set PRIVATE_KEY (valve_deployer) or MNEMONIC')
+  const owner = pk
+    ? privateKeyToAccount((pk.startsWith('0x') ? pk : `0x${pk}`) as viem.Hex)
+    : mnemonicToAccount(mnemonic!)
+  const houseKey = (process.env.HOUSE_KEY as viem.Hex | undefined)
+    ?? (pk ? owner.address : mnemonicToAccount(mnemonic!, { addressIndex: Number(process.env.HOUSE_ACCOUNT_INDEX ?? 1) }).address)
 
   const chain = { id: CHAIN_ID, name: `chain-${CHAIN_ID}`, nativeCurrency: { name: 'PLS', symbol: 'PLS', decimals: 18 }, rpcUrls: { default: { http: [RPC] } } } as const
   const publicClient = viem.createPublicClient({ chain, transport: viem.http(RPC) })
   const walletClient = viem.createWalletClient({ account: owner, chain, transport: viem.http(RPC) })
 
-  const artifact = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../artifacts/contracts/games/HouseChannel.sol/HouseChannel.json'), 'utf8'))
-  const fee = await resolveLegacyFee(publicClient, { bufferBps: BUFFER_BPS })
-  const livePrice = await publicClient.getGasPrice()
+  // The FOUNDRY artifact (`forge build`): it targets shanghai. The hardhat default profile is cancun
+  // and can emit MCOPY, which 943 and 369 (pre-Cancun) reject.
+  const artifact = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../forge-out/HouseChannel.sol/HouseChannel.json'), 'utf8'))
+  const bytecode = (artifact.bytecode.object ?? artifact.bytecode) as viem.Hex
+  const fee = await resolveLegacyFee(publicClient)
   const balance = await publicClient.getBalance({ address: owner.address })
+  const pool = MIGRATE_FROM
+    ? (await publicClient.readContract({ address: MIGRATE_FROM, abi: ownableAbi, functionName: 'housePool' })) as bigint
+    : 0n
 
-  console.log('── deploy + configure patched HouseChannel ──')
+  console.log('── deploy + configure HouseChannel ──')
   console.log('chain:', CHAIN_ID, RPC)
   console.log('owner/deployer:', owner.address, '| balance', viem.formatEther(balance), 'PLS')
-  console.log('house signer (index', HOUSE_INDEX + '):', house.address)
+  console.log('house key:', houseKey)
   console.log('chips (existing):', CHIPS)
   console.log('treasury mint:', viem.formatEther(TREASURY), 'CHIPS | fund pool:', viem.formatEther(FUND), 'CHIPS')
-  console.log('gas: live', viem.formatGwei(livePrice), 'gwei → legacy', viem.formatGwei(fee.gasPrice), `gwei (buffer ${BUFFER_BPS} bps)`)
-  console.log('bytecode size:', (artifact.bytecode.length - 2) / 2, 'bytes')
+  if (MIGRATE_FROM) console.log('migrate idle pool from', MIGRATE_FROM, ':', viem.formatEther(pool), 'CHIPS')
+  console.log('gas: legacy', viem.formatGwei(fee.gasPrice), 'gwei (base fee + tip)')
+  console.log('bytecode size:', (bytecode.length - 2) / 2, 'bytes')
 
   if (!EXECUTE) {
     console.log('\nDRY RUN — nothing sent. Re-run with DEPLOY_EXECUTE=1 to broadcast.')
@@ -150,20 +172,30 @@ async function main(): Promise<void> {
   }
 
   console.log('\nEXECUTING…')
+  if (MIGRATE_FROM && pool > 0n) {
+    const hash = await walletClient.writeContract({
+      address: MIGRATE_FROM, abi: withdrawAbi, functionName: 'withdrawHouse', args: [pool],
+      account: owner, chain, gasPrice: fee.gasPrice, type: 'legacy',
+    })
+    const rcpt = await publicClient.waitForTransactionReceipt({ hash })
+    if (rcpt.status !== 'success') throw new Error(`withdrawHouse reverted (tx ${hash})`)
+    console.log('withdrew', viem.formatEther(pool), 'CHIPS from', MIGRATE_FROM, 'tx', hash)
+  }
   const result = await deployAndConfigureHouse({
-    walletClient, publicClient, abi: artifact.abi, bytecode: artifact.bytecode as viem.Hex,
-    chips: CHIPS, houseKey: house.address, treasury: TREASURY, fund: FUND, bufferBps: BUFFER_BPS,
+    walletClient, publicClient, abi: artifact.abi, bytecode,
+    chips: CHIPS, houseKey, treasury: TREASURY, fund: FUND,
   })
+  const block = (await publicClient.getTransactionReceipt({ hash: result.configure.setHouseKey })).blockNumber
   console.log('\n✅ deployed + configured')
-  console.log('NEW HouseChannel:', result.channel)
+  console.log('NEW HouseChannel:', result.channel, '| configured at block', block)
   console.log('verified owner:', result.verified.owner)
   console.log('verified houseKey:', result.verified.houseKey)
   console.log('verified housePool:', viem.formatEther(result.verified.housePool), 'CHIPS')
   console.log('verified chips:', result.verified.chips)
   console.log('\nUpdate the new address in:')
   console.log('  - games/web/src/config.ts (943 houseChannel)')
+  console.log('  - games/house-service/src/liveConfig.ts (houseChannel)')
   console.log('  - deploy/games-indexer/ponder.config.ts (HOUSE_CHANNEL + HOUSE_CHANNEL_START_BLOCK)')
-  console.log('  - the makeSettleDomain verifyingContract')
   /* eslint-enable no-console */
 }
 

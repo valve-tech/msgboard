@@ -17,9 +17,11 @@ export class EscrowedSettlement<TParams> implements Settlement {
     if (cfg.settlementMode !== 1) throw new Error('escrowed: settlementMode must be 1')
   }
 
-  /** Build the player's HouseChannel.open call from house-signed terms. */
-  buildOpen(terms: OpenTerms, houseSig: Hex): TxRequest {
-    return { address: this.cfg.channel, abi: houseChannelAbi, functionName: 'open', args: [terms, houseSig] }
+  /** Build the player's HouseChannel.open call from house-signed terms. `params` is the encoded round
+   *  params (`encodeGameParams`) behind `terms.paramsHash`: open() checks the hash and refuses a pot
+   *  below the game's richest payout. Co-sign-only games ignore it (pass '0x'). */
+  buildOpen(terms: OpenTerms, houseSig: Hex, params: Hex): TxRequest {
+    return { address: this.cfg.channel, abi: houseChannelAbi, functionName: 'open', args: [terms, houseSig, params] }
   }
 
   /** Build the cooperative HouseChannel.settle(close, sigPlayer, sigHouse) call. settle() now takes a

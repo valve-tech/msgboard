@@ -22,11 +22,19 @@ export const DEPLOYMENT_943 = {
   rpcUrl: 'https://one.valve.city/rpc/vk_demo/evm/943',
   txRpcUrl: 'https://one.valve.city/rpc/vk_demo/evm/943',
   boardRpc: 'https://one.valve.city/rpc/vk_demo/evm/943',
-  houseChannel: '0xd0fe186fd3ad3d5766d2fd8af35215ab5d3dfc94' as Hex,
+  houseChannel: '0x2bb42bf409284e4b424e6fa6c103e42a7e746ee4' as Hex,
   chips: '0x81f130c7d9ff020f46f3b01918424173f8d5ca64' as Hex,
   gamesIndexer: 'https://games.msgboard.xyz/games-indexer/graphql',
   explorer: 'https://scan.v4.testnet.pulsechain.com/#',
 } as const
+
+/**
+ * The landing coin-flip's EIP-712 `verifyingContract`. It is never called (optimistic, zero stakes);
+ * it only anchors the domain the msgboard.xyz bundle (packages/ui LANDING_HOUSE_CHANNEL) and the
+ * landing house both sign under. It is pinned to the retired HouseChannel on purpose: a HouseChannel
+ * redeploy must not change it, or live landing play breaks until msgboard.xyz ships a new bundle.
+ */
+export const LANDING_VERIFYING_CONTRACT = '0xd0fe186fd3ad3d5766d2fd8af35215ab5d3dfc94' as Hex
 
 /** Minimal viem chain for PulseChain Testnet v4. */
 export const pulsechainV4: Chain = {

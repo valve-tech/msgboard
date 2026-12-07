@@ -79,6 +79,7 @@ contract HouseChannel is SessionStateEIP712, HousePoolBase {
     error ForfeitTooEarly();
     error BadProof();
     error PayoutExceedsPot();
+    error EscrowTooSmall();
 
     enum Status { None, Live, Disputed, Settled }
 
@@ -154,7 +155,13 @@ contract HouseChannel is SessionStateEIP712, HousePoolBase {
 
     /// Player opens an escrowed table: escrows their own chips, reserves the house's escrow from
     /// the pool, authorized by the house's signature over `terms`. One player tx, no house tx.
-    function open(OpenTerms calldata terms, bytes calldata houseSig) external {
+    ///
+    /// `params` are the round params behind `terms.paramsHash`. For a game GamePayouts can recompute,
+    /// the pot must cover the richest possible payout (the escrow ceiling, as SkillSettle enforces), so
+    /// a winner can always settle by `settleWithSeeds`. Without this a house could sign an underfunded
+    /// table: `settleWithSeeds` would revert on a win and the player could only take a refund.
+    /// Co-sign-only games (no recompute mirror) ignore `params`.
+    function open(OpenTerms calldata terms, bytes calldata houseSig, bytes calldata params) external {
         if (terms.player != msg.sender) revert NotPlayer();
         if (block.timestamp > terms.expiry) revert Expired();
         if (terms.clockBlocks < MIN_CLOCK_BLOCKS || terms.clockBlocks > MAX_CLOCK_BLOCKS) revert BadClock();
@@ -162,6 +169,11 @@ contract HouseChannel is SessionStateEIP712, HousePoolBase {
         Table storage t = tables[terms.tableId];
         if (t.status != Status.None) revert BadStatus();
         if (ECDSA.recoverCalldata(_hashTypedData(terms.structHash()), houseSig) != houseKey) revert BadSig();
+        (bool known, uint256 maxPay) = GamePayouts.maxPayout(terms.gameId, params, terms.escrowPlayer);
+        if (known) {
+            if (keccak256(params) != terms.paramsHash) revert BadParams();
+            if (terms.escrowPlayer + terms.escrowHouse < maxPay) revert EscrowTooSmall();
+        }
         if (housePool < terms.escrowHouse) revert InsufficientPool();
         housePool -= terms.escrowHouse;
 

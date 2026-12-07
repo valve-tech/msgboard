@@ -25,7 +25,7 @@ import {
 } from '@msgboard/games'
 import { makeBoardPlayerSession, houseCategory, landingHouseCategory } from '@msgboard/settle'
 import { startHouse, makeBoardHouseDeps, landingHouseConfig } from '../src/index'
-import { DEPLOYMENT_943 } from '../src/liveConfig'
+import { DEPLOYMENT_943, LANDING_VERIFYING_CONTRACT } from '../src/liveConfig'
 
 /** Shared in-memory BoardClient: one append-only log per category, over the real MsgBoardTransport path. */
 function fakeBoard(): BoardClient {
@@ -60,9 +60,9 @@ describe('landing coin-flip house — landingHouseConfig driven end to end', () 
     expect(cfg.games?.[0]?.gameId).toBe(5)
     expect(cfg.settlementMode).toBe(0)
     expect(cfg.category).toEqual(landingHouseCategory(cfg.chainId))
-    // Signs-only key; EIP-712 domain anchored to the deployed 943 HouseChannel (never called).
+    // Signs-only key; EIP-712 domain anchored to the pinned landing contract (never called).
     expect(cfg.houseSigner.address).toBe(houseAccount.address)
-    expect(cfg.houseChannel).toBe(DEPLOYMENT_943.houseChannel)
+    expect(cfg.houseChannel).toBe(LANDING_VERIFYING_CONTRACT)
     expect(cfg.chainId).toBe(DEPLOYMENT_943.chainId)
   })
 
