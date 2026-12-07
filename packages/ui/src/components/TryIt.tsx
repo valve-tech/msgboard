@@ -5,6 +5,7 @@ import { Interactive } from './Interactive'
 import { Arcade } from './Arcade'
 import { Petitions } from './Petitions'
 import { Cosign } from './Cosign'
+import { Activity } from './Activity'
 import { readDeepLink, writeDeepLink } from '../lib/deeplink'
 
 /**
@@ -16,7 +17,7 @@ import { readDeepLink, writeDeepLink } from '../lib/deeplink'
  * (the board content is polled once for the whole page).
  */
 
-type SectionId = 'chat' | 'mechanics' | 'arcade' | 'petitions' | 'cosign'
+type SectionId = 'chat' | 'mechanics' | 'arcade' | 'petitions' | 'cosign' | 'activity'
 
 const SECTIONS: { id: SectionId; label: string; icon: string; blurb: string }[] = [
   { id: 'chat', label: 'Chat', icon: 'mdi:chat-outline', blurb: 'a live room — pick a privacy mode (public, anonymous, or encrypted) and say something' },
@@ -24,6 +25,7 @@ const SECTIONS: { id: SectionId; label: string; icon: string; blurb: string }[] 
   { id: 'arcade', label: 'Arcade', icon: 'mdi:dice-multiple', blurb: 'a provably-fair coin flip over the board — the arcade\'s whole thesis in one tab' },
   { id: 'petitions', label: 'Petitions', icon: 'mdi:file-document-edit-outline', blurb: 'sign a featured petition with your wallet — a co-signed statement, PoW-stamped to the board' },
   { id: 'cosign', label: 'Cosign', icon: 'mdi:shield-key-outline', blurb: 'watch a 2-of-3 Safe reach its threshold over the board — the bot fleet holds the other keys' },
+  { id: 'activity', label: 'Activity', icon: 'mdi:chart-bar', blurb: 'what is on the board for this chain now: totals, categories, and the latest posts' },
 ]
 
 export function TryIt({ workerFactory }: { workerFactory?: () => Worker }) {
@@ -74,6 +76,7 @@ export function TryIt({ workerFactory }: { workerFactory?: () => Worker }) {
       {active === 'arcade' && <Arcade workerFactory={workerFactory} />}
       {active === 'petitions' && <Petitions workerFactory={workerFactory} />}
       {active === 'cosign' && <Cosign workerFactory={workerFactory} />}
+      {active === 'activity' && <Activity />}
     </div>
   )
 }
