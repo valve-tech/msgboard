@@ -170,7 +170,7 @@ describe('handleCosignRequest', () => {
     const route = matchCosignRoute('/cosign/cosign/wonderland/signatures')!
     const r = await handleCosignRequest(route, new URLSearchParams(), deps(board))
     expect(r.status).toBe(502)
-    expect((r.body as { error: string }).error).toMatch(/rpc down/)
+    expect((r.body as { error: string }).error).toBe('fetch failed') // upstream text stays in the log
   })
 
   it('owners: 501 when the adapter does not implement owners()', async () => {

@@ -1,4 +1,5 @@
 import type { Hex } from 'viem'
+import { publicError } from '../errors.js'
 import { type BoardClient, type CosignAdapter, aggregate, groupByDigest } from '@msgboard/cosign'
 import type { Archive } from '../archive.js'
 import { resolveCategories } from './categories.js'
@@ -66,7 +67,7 @@ export const handleCosignRequest = async (
     } catch (error) {
       return {
         status: 502,
-        body: { ok: false, error: error instanceof Error ? error.message : 'owners failed' },
+        body: { ok: false, error: publicError('owners failed', error) },
       }
     }
   }
@@ -89,7 +90,7 @@ export const handleCosignRequest = async (
     // Board/archive unavailable at query time — fail loudly (§9), do not return a short window.
     return {
       status: 502,
-      body: { ok: false, error: error instanceof Error ? error.message : 'fetch failed' },
+      body: { ok: false, error: publicError('fetch failed', error) },
     }
   }
 
@@ -133,7 +134,7 @@ export const handleCosignRequest = async (
   } catch (error) {
     return {
       status: 500,
-      body: { ok: false, error: error instanceof Error ? error.message : 'cosign query failed' },
+      body: { ok: false, error: publicError('cosign query failed', error) },
     }
   }
 }

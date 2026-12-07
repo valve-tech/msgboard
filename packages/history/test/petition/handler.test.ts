@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { type Hex, keccak256, toHex } from 'viem'
 import {
   type BoardClient,
@@ -124,7 +124,7 @@ describe('handlePetitionRequest', () => {
     const route = matchPetitionRoute('/petition/index')!
     const r = await handlePetitionRequest(route, new URLSearchParams(), deps(board))
     expect(r.status).toBe(502)
-    expect((r.body as { error: string }).error).toMatch(/rpc down/)
+    expect((r.body as { error: string }).error).toBe('fetch failed') // upstream text stays in the log
   })
 
   it('tally: returns a deduped count over board+archive', async () => {
@@ -255,6 +255,33 @@ describe('handlePetitionRequest: chains', () => {
     expect(ids(await handlePetitionRequest(index, new URLSearchParams(), d))).toEqual([p943.id])
     expect(ids(await handlePetitionRequest(index, new URLSearchParams('chainId=943'), d))).toEqual([p943.id])
     expect(ids(await handlePetitionRequest(index, new URLSearchParams('chainId=369'), d))).toEqual([p369.id])
+  })
+
+  it('502 body never carries the RPC key from an upstream error', async () => {
+    const leaky: BoardClient = {
+      addMessage: async () => '0x',
+      content: async () => {
+        // viem quotes the request URL, key and all.
+        throw new Error('HTTP request failed. URL: https://one.valve.city/rpc/vk_SeCrEt123/evm/369')
+      },
+    }
+    const d: PetitionDeps = { ...deps(fakeBoard({})), chainId: 943, boards: { 369: leaky } }
+    const tally = matchPetitionRoute(`/petition/0x${'08'.repeat(32)}/tally`)!
+    const errors: string[] = []
+    const spy = vi.spyOn(console, 'error').mockImplementation((m: string) => void errors.push(m))
+    try {
+      for (const route of [index, tally]) {
+        const r = await handlePetitionRequest(route, new URLSearchParams('chainId=369'), d)
+        expect(r.status).toBe(502)
+        const body = JSON.stringify(r.body)
+        expect(body).not.toContain('vk_')
+        expect(body).not.toContain('/rpc/')
+      }
+    } finally {
+      spy.mockRestore()
+    }
+    expect(errors.join('\n')).toContain('/rpc/***/evm/369')
+    expect(errors.join('\n')).not.toContain('SeCrEt')
   })
 
   it('400 for a chain with no board', async () => {

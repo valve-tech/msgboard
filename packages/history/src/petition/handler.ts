@@ -1,4 +1,5 @@
 import type { Hex } from 'viem'
+import { publicError } from '../errors.js'
 import type { BoardClient } from '@msgboard/cosign'
 import { tally } from '@msgboard/petition'
 import type { Archive } from '../archive.js'
@@ -114,7 +115,7 @@ export const handlePetitionRequest = async (
       // Board/archive unavailable at query time — fail loudly, do not return a short window.
       return {
         status: 502,
-        body: { ok: false, error: error instanceof Error ? error.message : 'fetch failed' },
+        body: { ok: false, error: publicError('fetch failed', error) },
       }
     }
   }
@@ -136,7 +137,7 @@ export const handlePetitionRequest = async (
   } catch (error) {
     return {
       status: 502,
-      body: { ok: false, error: error instanceof Error ? error.message : 'fetch failed' },
+      body: { ok: false, error: publicError('fetch failed', error) },
     }
   }
 
@@ -158,7 +159,7 @@ export const handlePetitionRequest = async (
   } catch (error) {
     return {
       status: 500,
-      body: { ok: false, error: error instanceof Error ? error.message : 'petition query failed' },
+      body: { ok: false, error: publicError('petition query failed', error) },
     }
   }
 }

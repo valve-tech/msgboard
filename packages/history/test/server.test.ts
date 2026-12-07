@@ -93,7 +93,7 @@ describe('archiveServer', () => {
     const { base } = start(archive)
     const res = await get(`${base}/messages`)
     expect(res.status).toBe(500)
-    expect((await res.json()).error).toBe('db down')
+    expect((await res.json()).error).toBe('query failed') // upstream text stays in the log
   })
 
   describe('token auth', () => {
