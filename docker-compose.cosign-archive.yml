@@ -35,6 +35,8 @@ services:
       # override in the box .env (the box already sets PONDER_RPC_URL_943 for the ponder indexers).
       MSGBOARD_RPC: ${MSGBOARD_RPC_BASE:-https://one.valve.city/rpc}/${MBK_COSIGN_ARCHIVE:?MBK_COSIGN_ARCHIVE unset - run docker compose through msgboard-compose}/evm/943
       MSGBOARD_CHAIN_ID: ${MSGBOARD_CHAIN_ID:-943}
+      # Petitions also read the 369 board (real users) on `?chainId=369`. Same per-container key.
+      MSGBOARD_RPC_369: ${MSGBOARD_RPC_BASE:-https://one.valve.city/rpc}/${MBK_COSIGN_ARCHIVE:?MBK_COSIGN_ARCHIVE unset - run docker compose through msgboard-compose}/evm/369
       # Non-loopback bind (0.0.0.0 inside the container) REQUIRES a token or archiveServer refuses to
       # start. Caddy injects `Authorization: Bearer <COSIGN_ARCHIVE_TOKEN>` upstream so the browser stays
       # token-free; the caddy service must carry the SAME token in its env (see docker-compose.prod.yml).

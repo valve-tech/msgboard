@@ -92,4 +92,7 @@ export interface Deployment {
 export const deployments: Record<number, Deployment> = {
   // PulseChain V4 testnet (bots/demo). Deployed via valve_deployer 2026-07-28.
   943: { chainId: 943, address: '0x4e1c2e17fd4b9200654081a6f47a9b34ce498024', deployBlock: 24990403 },
+  // PulseChain mainnet (real users). Deployed via valve_deployer 2026-12-07,
+  // tx 0x5e2a36cefce31a79b77c9f7af86c535e5f279c0b83b2348c60b21f97ffa595ca.
+  369: { chainId: 369, address: '0x5c19966f1771185af96a9f97510c133756e0d32c', deployBlock: 28250321 },
 }

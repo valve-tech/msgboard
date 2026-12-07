@@ -19,6 +19,7 @@
  *   DATABASE_URL           (required) Postgres connection to the shared message_archive table.
  *   MSGBOARD_RPC           board-chain RPC, with this service's own valve.city key. Required.
  *   MSGBOARD_CHAIN_ID      board chain id (1 | 369 | 943). Default 943.
+ *   MSGBOARD_RPC_369       optional chain-369 RPC (same key). Petitions then serve `?chainId=369`.
  *   PORT                   listen port. Default 4040.
  *   HOST                   bind interface. Default 0.0.0.0 (requires COSIGN_ARCHIVE_TOKEN).
  *   COSIGN_ARCHIVE_TOKEN   bearer token. REQUIRED for a non-loopback HOST (server enforces it);
@@ -78,16 +79,24 @@ const archive = createArchive({ pool, retention: { days: retentionDays } })
 
 // The board seam cosign needs: a read-only MsgBoardClient wrapped to satisfy @msgboard/cosign's
 // `BoardClient` ({ addMessage, content }). This service never posts — `addMessage` throws.
-const provider = createPublicClient({ chain: chainFor(chainId), transport: http(rpcUrl) }) as PublicClient
-const readClient = new msgboard.MsgBoardClient(provider as unknown as msgboard.Provider)
-const board = {
-  addMessage(_arg: { category: Hex; data: Hex }): Promise<unknown> {
-    return Promise.reject(new Error('cosign-archive is read-only: addMessage is not supported'))
-  },
-  async content({ category }: { category: Hex }): Promise<Content> {
-    return readClient.content({ category })
-  },
+const readOnlyBoard = (url: string, id: number) => {
+  const provider = createPublicClient({ chain: chainFor(id), transport: http(url) }) as PublicClient
+  const readClient = new msgboard.MsgBoardClient(provider as unknown as msgboard.Provider)
+  return {
+    addMessage(_arg: { category: Hex; data: Hex }): Promise<unknown> {
+      return Promise.reject(new Error('cosign-archive is read-only: addMessage is not supported'))
+    },
+    async content({ category }: { category: Hex }): Promise<Content> {
+      return readClient.content({ category })
+    },
+  }
 }
+const board = readOnlyBoard(rpcUrl, chainId)
+
+// Petitions also serve chain 369 (real users) on `?chainId=369`, from the same key.
+const rpcUrl369 = process.env.MSGBOARD_RPC_369
+const petitionBoards: Record<number, ReturnType<typeof readOnlyBoard>> =
+  rpcUrl369 && chainId !== 369 ? { 369: readOnlyBoard(rpcUrl369, 369) } : {}
 
 const teamFile = loadTeamFile(teamFilePath)
 
@@ -100,8 +109,9 @@ const server = archiveServer({
   // Petition read-side (Task C's @msgboard/history petition group, Task H wiring): reuses the SAME
   // board seam + archive + board-retention split as cosign — a petition signature is literally a
   // cosign SignatureRecord under a different category namespace, so nothing petition-specific is
-  // needed here. No team-file/owners concept for petitions, so PetitionOption is just these three.
-  petition: { board, boardRetentionDays },
+  // needed here. No team-file/owners concept for petitions. `chainId` makes reads keep only the
+  // named chain; `boards` adds the other chains a request can pick with `?chainId=`.
+  petition: { board, chainId, boards: petitionBoards, boardRetentionDays },
 })
 
 console.log(`archive:        ${databaseUrl.replace(/:[^:@/]+@/, ':****@')}`)
@@ -109,6 +119,7 @@ console.log(`archive:        ${databaseUrl.replace(/:[^:@/]+@/, ':****@')}`)
 // container's docker logs, where any `docker logs cosign-archive` reprints it. Mask the key segment
 // the same way the line above masks the database password.
 console.log(`board RPC:      ${rpcUrl.replace(/(\/rpc\/)[^/]+(\/)/, '$1***$2')} (chain ${chainId})`)
+console.log(`petition chains: ${[chainId, ...Object.keys(petitionBoards)].join(', ')}`)
 console.log(`team-file:      ${teamFilePath} (namespace=${teamFile.namespace}, windowDays=${teamFile.windowDays})`)
 console.log(`board cutoff:   ${boardRetentionDays} day(s)`)
 console.log(`listening:      http://${host}:${port}  (health: /health)`)

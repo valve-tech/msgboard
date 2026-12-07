@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { type Hex, keccak256, toHex } from 'viem'
 import {
   type BoardClient,
@@ -13,6 +13,7 @@ import {
   PETITION_NS,
   type Petition,
   derivePetitionId,
+  legacyPetitionId,
   encodePetition,
   signScope,
 } from '@msgboard/petition'
@@ -26,7 +27,7 @@ const dayMs = 24 * 60 * 60 * 1000
 
 const petition = (statement: string, salt: Hex): Petition => {
   const creator = addr(1)
-  const id = derivePetitionId(statement, creator, salt)
+  const id = derivePetitionId({ statement, creator, salt, chainId: 943 })
   return { id, statement, creator, createdAt: Math.floor(NOW.getTime() / 1000), chainId: 943, salt }
 }
 
@@ -123,7 +124,7 @@ describe('handlePetitionRequest', () => {
     const route = matchPetitionRoute('/petition/index')!
     const r = await handlePetitionRequest(route, new URLSearchParams(), deps(board))
     expect(r.status).toBe(502)
-    expect((r.body as { error: string }).error).toMatch(/rpc down/)
+    expect((r.body as { error: string }).error).toBe('fetch failed') // upstream text stays in the log
   })
 
   it('tally: returns a deduped count over board+archive', async () => {
@@ -229,5 +230,87 @@ describe('handlePetitionRequest', () => {
     const r = await handlePetitionRequest(route, new URLSearchParams('days=999'), deps(board))
     expect(r.status).toBe(200)
     expect(askedDays).toBe(7) // clamped to the default windowDays, so 7 categories fetched
+  })
+})
+
+describe('handlePetitionRequest: chains', () => {
+  const on = (chainId: number, statement: string): Petition => {
+    const salt = `0x${'05'.repeat(32)}` as Hex
+    const creator = addr(1)
+    const id = derivePetitionId({ statement, creator, salt, chainId })
+    return { id, statement, creator, createdAt: Math.floor(NOW.getTime() / 1000), chainId, salt }
+  }
+  const todayCat = categoryKey(PETITION_NS, INDEX_SCOPE, isoDay(NOW))
+  const index = matchPetitionRoute('/petition/index')!
+  const ids = (r: { body: unknown }) => (r.body as { petitions: Petition[] }).petitions.map((p) => p.id)
+
+  it('?chainId= picks that chain board; other chains and copies drop', async () => {
+    const p943 = on(943, 'testnet')
+    const p369 = on(369, 'mainnet')
+    const copy = { ...p943, chainId: 369 } // a 943 id with its chain swapped
+    const board943 = fakeBoard({ [todayCat]: [encodePetition(p943), encodePetition(p369)] })
+    const board369 = fakeBoard({ [todayCat]: [encodePetition(p369), encodePetition(copy)] })
+    const d: PetitionDeps = { ...deps(board943), chainId: 943, boards: { 369: board369 } }
+
+    expect(ids(await handlePetitionRequest(index, new URLSearchParams(), d))).toEqual([p943.id])
+    expect(ids(await handlePetitionRequest(index, new URLSearchParams('chainId=943'), d))).toEqual([p943.id])
+    expect(ids(await handlePetitionRequest(index, new URLSearchParams('chainId=369'), d))).toEqual([p369.id])
+  })
+
+  it('502 body never carries the RPC key from an upstream error', async () => {
+    const leaky: BoardClient = {
+      addMessage: async () => '0x',
+      content: async () => {
+        // viem quotes the request URL, key and all.
+        throw new Error('HTTP request failed. URL: https://one.valve.city/rpc/vk_SeCrEt123/evm/369')
+      },
+    }
+    const d: PetitionDeps = { ...deps(fakeBoard({})), chainId: 943, boards: { 369: leaky } }
+    const tally = matchPetitionRoute(`/petition/0x${'08'.repeat(32)}/tally`)!
+    const errors: string[] = []
+    const spy = vi.spyOn(console, 'error').mockImplementation((m: string) => void errors.push(m))
+    try {
+      for (const route of [index, tally]) {
+        const r = await handlePetitionRequest(route, new URLSearchParams('chainId=369'), d)
+        expect(r.status).toBe(502)
+        const body = JSON.stringify(r.body)
+        expect(body).not.toContain('vk_')
+        expect(body).not.toContain('/rpc/')
+      }
+    } finally {
+      spy.mockRestore()
+    }
+    expect(errors.join('\n')).toContain('/rpc/***/evm/369')
+    expect(errors.join('\n')).not.toContain('SeCrEt')
+  })
+
+  it('400 for a chain with no board', async () => {
+    const d: PetitionDeps = { ...deps(fakeBoard({})), chainId: 943 }
+    const r = await handlePetitionRequest(index, new URLSearchParams('chainId=1'), d)
+    expect(r.status).toBe(400)
+  })
+
+  it('archive reads carry the chain filter', async () => {
+    const asked: (number | undefined)[] = []
+    const archive: Archive = {
+      ...fakeArchive({}),
+      query: async (q: ArchiveQuery) => {
+        asked.push(q.chainId)
+        return []
+      },
+    }
+    const d: PetitionDeps = { ...deps(fakeBoard({}), archive, 1), chainId: 943, boards: { 369: fakeBoard({}) } }
+    const tally = matchPetitionRoute(`/petition/0x${'06'.repeat(32)}/tally`)!
+    await handlePetitionRequest(index, new URLSearchParams('chainId=369&days=3'), d)
+    await handlePetitionRequest(tally, new URLSearchParams('chainId=369&days=3'), d)
+    expect(asked.length).toBeGreaterThan(0)
+    expect(new Set(asked)).toEqual(new Set([369]))
+  })
+
+  it('keeps a legacy (chainless) 943 id readable', async () => {
+    const p = petition('old bot petition', `0x${'07'.repeat(32)}` as Hex)
+    const legacy = { ...p, id: legacyPetitionId(p) }
+    const d: PetitionDeps = { ...deps(fakeBoard({ [todayCat]: [encodePetition(legacy)] })), chainId: 943 }
+    expect(ids(await handlePetitionRequest(index, new URLSearchParams(), d))).toEqual([legacy.id])
   })
 })

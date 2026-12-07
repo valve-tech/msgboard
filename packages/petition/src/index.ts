@@ -6,7 +6,10 @@
 export {
   type Petition,
   PETITION_ABI,
+  type PetitionIdInput,
   derivePetitionId,
+  legacyPetitionId,
+  isValidPetitionId,
   encodePetition,
   decodePetition,
 } from './descriptor.js'

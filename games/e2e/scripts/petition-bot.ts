@@ -194,7 +194,13 @@ const main = async () => {
       }
     }
     const wanted = [...new Set([...STATEMENTS, ...generated])]
-    const toCreate = petitionsNeedingCreation(existing, wanted, creator.account.address, saltFor)
+    const toCreate = petitionsNeedingCreation({
+      existing,
+      wanted,
+      creator: creator.account.address,
+      saltFor,
+      chainId: CHAIN,
+    })
     for (const { statement, id, salt } of toCreate) {
       await attempt(`create petition ${short(id)}`, async () => {
         if (DRY_RUN) {

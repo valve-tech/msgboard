@@ -33,17 +33,51 @@ export const PETITION_ABI = [
   { name: 'salt', type: 'bytes32' },
 ] as const
 
+/** The id inputs: every descriptor field except `id` and `createdAt`. */
+export type PetitionIdInput = Pick<Petition, 'statement' | 'creator' | 'salt' | 'chainId'>
+
 /**
- * Derives a petition's id: `keccak256(encodeAbiParameters([string,address,bytes32], [statement, creator, salt]))`.
- * Deterministic and binds all three inputs — changing any one changes the id.
+ * Derives a petition's id:
+ * `keccak256(encodeAbiParameters([string,address,bytes32,uint32], [statement, creator, salt, chainId]))`.
+ * Binds the chain, so the same (statement, creator, salt) gets a different id on each chain.
  */
-export function derivePetitionId(statement: string, creator: Hex, salt: Hex): Hex {
+export function derivePetitionId({ statement, creator, salt, chainId }: PetitionIdInput): Hex {
+  return keccak256(
+    encodeAbiParameters(
+      [{ type: 'string' }, { type: 'address' }, { type: 'bytes32' }, { type: 'uint32' }],
+      [statement, creator, salt, chainId],
+    ),
+  )
+}
+
+/**
+ * The first id scheme, without the chain. Petitions posted on 943 before 2026-12-07 carry it, and
+ * their board signatures and on-chain `Signed` events use it, so readers still accept it there.
+ */
+export function legacyPetitionId({ statement, creator, salt }: PetitionIdInput): Hex {
   return keccak256(
     encodeAbiParameters(
       [{ type: 'string' }, { type: 'address' }, { type: 'bytes32' }],
       [statement, creator, salt],
     ),
   )
+}
+
+/** Chains that had petitions before the id bound the chain. 369 had none. */
+const LEGACY_ID_CHAINS = new Set([943])
+
+/**
+ * True if `p.id` is the id its own fields derive. Readers drop a descriptor that fails: it is a
+ * copy whose fields (most often its chainId) do not match its id.
+ */
+export function isValidPetitionId(p: Petition): boolean {
+  const id = p.id.toLowerCase()
+  try {
+    if (derivePetitionId(p).toLowerCase() === id) return true
+    return LEGACY_ID_CHAINS.has(p.chainId) && legacyPetitionId(p).toLowerCase() === id
+  } catch {
+    return false // a field viem refuses to encode
+  }
 }
 
 /** ABI-encodes a Petition into the canonical tuple. */

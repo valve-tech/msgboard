@@ -1,6 +1,6 @@
 import { type Hex, keccak256 } from 'viem'
 import type { BoardClient } from '@msgboard/cosign'
-import { type Petition, decodePetition } from '@msgboard/petition'
+import { type Petition, decodePetition, isValidPetitionId } from '@msgboard/petition'
 import type { Archive } from '../archive.js'
 import type { ResolvedCategory } from './categories.js'
 
@@ -25,6 +25,8 @@ export type FetchPetitionsArgs = {
   now?: Date
   /** Optional label builder for `category_text`. */
   categoryText?: (c: ResolvedCategory) => string
+  /** Board chain. When set, archive reads keep only this chain and descriptors for other chains drop. */
+  chainId?: number
 }
 
 const dayMs = 24 * 60 * 60 * 1000
@@ -38,7 +40,7 @@ const dayMs = 24 * 60 * 60 * 1000
  * returning a misleadingly-short window, matching the cosign fetch's §9 trade).
  */
 export const fetchPetitions = async (args: FetchPetitionsArgs): Promise<PetitionView[]> => {
-  const { categories, board, archive, boardRetentionDays, now = new Date(), categoryText } = args
+  const { categories, board, archive, boardRetentionDays, now = new Date(), categoryText, chainId } = args
   const today = Math.floor(now.getTime() / dayMs)
 
   const seenData = new Set<Hex>()
@@ -59,7 +61,7 @@ export const fetchPetitions = async (args: FetchPetitionsArgs): Promise<Petition
         throw new Error(
           `fetchPetitions: archive required for older day ${cat.isoDay} but none provided`,
         )
-      const rows = await archive.query({ category: cat.category, limit: 1000 })
+      const rows = await archive.query({ category: cat.category, chainId, limit: 1000 })
       datas = rows.map((r) => r.data).filter((d): d is Hex => Boolean(d)) as Hex[]
     }
 
@@ -74,6 +76,8 @@ export const fetchPetitions = async (args: FetchPetitionsArgs): Promise<Petition
       } catch {
         continue // undecodable junk under an open category — skip (expected; debug-level)
       }
+      if (!isValidPetitionId(petition)) continue // id does not match its fields: a copy
+      if (chainId !== undefined && petition.chainId !== chainId) continue // another chain's petition
 
       if (seenId.has(petition.id)) continue
       seenId.add(petition.id)

@@ -3,7 +3,7 @@ import { type Hex, keccak256, toHex } from 'viem'
 import { privateKeyToAccount } from 'viem/accounts'
 import type { BoardClient, SignatureRecord } from '@msgboard/cosign'
 import type { Content, RPCMessage } from '@msgboard/sdk'
-import { type Petition, createPetition, signPetition } from '@msgboard/petition'
+import { type Petition, createPetition, derivePetitionId, signPetition } from '@msgboard/petition'
 import { archiveServer, type ArchiveServer } from '../../src/server.js'
 
 const addr = (n: number): Hex => `0x${n.toString(16).padStart(40, '0')}` as Hex
@@ -70,14 +70,10 @@ const startWithPetition = (board: BoardClient, token?: string) => {
   return { base: `http://127.0.0.1:${port}` }
 }
 
-const petition = (statement: string): Petition => ({
-  id: `0x${'11'.repeat(32)}` as Hex,
-  statement,
-  creator: addr(1),
-  createdAt: Math.floor(NOW.getTime() / 1000),
-  chainId: 943,
-  salt: `0x${'22'.repeat(32)}` as Hex,
-})
+const petition = (statement: string): Petition => {
+  const fields = { statement, creator: addr(1), chainId: 943, salt: `0x${'22'.repeat(32)}` as Hex }
+  return { ...fields, id: derivePetitionId(fields), createdAt: Math.floor(NOW.getTime() / 1000) }
+}
 
 describe('archiveServer with petition option (integration)', () => {
   it('post via the petition SDK → /petition/index returns it', async () => {

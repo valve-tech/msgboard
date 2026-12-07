@@ -1,4 +1,5 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
+import { publicError } from './errors.js'
 import type { Archive, ArchiveQuery } from './archive.js'
 import { type CosignDeps, handleCosignRequest } from './cosign/handler.js'
 import { matchCosignRoute } from './cosign/router.js'
@@ -145,7 +146,7 @@ export const archiveServer = (options: ArchiveServerOptions): ArchiveServer => {
       } catch (error) {
         return respond(res, 500, {
           ok: false,
-          error: error instanceof Error ? error.message : 'query failed',
+          error: publicError('query failed', error),
         })
       }
     }
@@ -160,7 +161,7 @@ export const archiveServer = (options: ArchiveServerOptions): ArchiveServer => {
         } catch (error) {
           return respond(res, 500, {
             ok: false,
-            error: error instanceof Error ? error.message : 'cosign query failed',
+            error: publicError('cosign query failed', error),
           })
         }
       }
@@ -176,7 +177,7 @@ export const archiveServer = (options: ArchiveServerOptions): ArchiveServer => {
         } catch (error) {
           return respond(res, 500, {
             ok: false,
-            error: error instanceof Error ? error.message : 'petition query failed',
+            error: publicError('petition query failed', error),
           })
         }
       }
