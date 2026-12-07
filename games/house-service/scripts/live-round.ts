@@ -26,7 +26,7 @@ import {
 import { mnemonicToAccount, generatePrivateKey } from 'viem/accounts'
 import {
   dice, limbo, plinko, keno, makeDomain, createBoardClient, runPlayerSide, verifyFinishedSession,
-  commitSeed, escrowFor,
+  commitSeed, escrowFor, encodeGameParams,
   type Game, type Signer, type VerifyContext,
 } from '@msgboard/games'
 import { makeBoardPlayerSession, EscrowedSettlement } from '@msgboard/settle'
@@ -133,7 +133,7 @@ async function main(): Promise<void> {
     if (EXECUTE) {
       await send(publicClient, walletClient, '[2/5] approve',
         { address: D.chips, abi: erc20ApproveAbi, functionName: 'approve', args: [D.houseChannel, escrow.escrowPlayer] })
-      const openTx = esc.buildOpen(terms, houseSig)
+      const openTx = esc.buildOpen(terms, houseSig, encodeGameParams(game.gameId, params))
       await send(publicClient, walletClient, '[2/5] open',
         { address: openTx.address, abi: openTx.abi as Abi, functionName: openTx.functionName, args: openTx.args })
     } else {

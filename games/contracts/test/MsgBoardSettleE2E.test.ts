@@ -103,7 +103,7 @@ describe('MsgBoard settlement E2E', () => {
       paramsHash: paramsHashOf(5000n),
     }
     const houseSig = await signOpenTerms(houseKey, domain, terms)
-    await playerWallet.writeContract({ address: ch.address, abi: ch.abi, functionName: 'open', args: [terms, houseSig] })
+    await playerWallet.writeContract({ address: ch.address, abi: ch.abi, functionName: 'open', args: [terms, houseSig, viem.encodeAbiParameters([{ type: 'uint256' }], [5000n])] })
 
     // Mutual close: both parties co-sign the DISTINCT SessionClose for the final state (appends a
     // CLOSE envelope to the transcript). settle() now pays from this close, NOT the running state.

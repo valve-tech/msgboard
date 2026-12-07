@@ -12,7 +12,7 @@
  */
 
 import { describe, it, expect } from 'vitest'
-import { type Hex } from 'viem'
+import { encodeAbiParameters, type Hex } from 'viem'
 import { privateKeyToAccount } from 'viem/accounts'
 import {
   dice,
@@ -354,7 +354,7 @@ describe('Through-useSession settle path — mode-1 end-to-end regression guard 
 })
 
 describe('EscrowedSettlement.buildOpen — TxRequest shape (FIX 3)', () => {
-  it('yields an open TxRequest targeting HouseChannel with args [terms, houseSig]', async () => {
+  it('yields an open TxRequest targeting HouseChannel with args [terms, houseSig, params]', async () => {
     const esc = new EscrowedSettlement<{ targetX100: bigint }>({
       parties: { player: playerAccount.address, house: houseAccount.address },
       commit: buildSeedChain(seedTip, chainLength).commit,
@@ -381,7 +381,8 @@ describe('EscrowedSettlement.buildOpen — TxRequest shape (FIX 3)', () => {
     // In production the house signs remotely. Test-only: sign with the house key directly.
     const houseSig = await signOpenTerms(houseSigner, domain, terms)
 
-    const tx = esc.buildOpen(terms, houseSig)
+    const encodedParams = encodeAbiParameters([{ type: 'uint256' }], [params.targetX100])
+    const tx = esc.buildOpen(terms, houseSig, encodedParams)
 
     expect(tx.functionName).toBe('open')
     expect(tx.address.toLowerCase()).toBe(HOUSE_CHANNEL.toLowerCase())
@@ -392,5 +393,6 @@ describe('EscrowedSettlement.buildOpen — TxRequest shape (FIX 3)', () => {
       escrowHouse: openBalances.house,
     })
     expect(tx.args[1]).toBe(houseSig)
+    expect(tx.args[2]).toBe(encodedParams)
   })
 })

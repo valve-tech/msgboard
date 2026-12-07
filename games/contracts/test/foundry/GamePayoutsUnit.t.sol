@@ -291,11 +291,61 @@ contract GamePayoutsUnitTest is Test {
         this.settleExt(13, 1, abi.encode(bet), STAKE, HOUSE);
     }
 
-    // NOTE (uncoverable branch): _andarBahar's `require(winner != 2, "andar-bahar: no match")` guards a
-    // sentinel that is mathematically unreachable for a full, honestly-shuffled 52-card deck — the joker
-    // rank always has 3 further copies left in the deck, so the alternating Andar/Bahar deal always finds
-    // a match before the deck is exhausted (see the code comment above `_andarBahar`). There is no `r`
-    // that reaches this branch without changing `_shuffle`, so it is intentionally left unhit.
+    // ============================================== maxPayout(): escrow ceiling ==
+    // HouseChannel.open sizes the pot from maxPayout, so for every game and every r, settle must never
+    // pay more than maxPayout — otherwise a fully-escrowed table could still revert on a win.
+
+    function maxExt(uint8 gameId, bytes calldata params, uint256 stake) external pure returns (bool, uint256) {
+        return GamePayouts.maxPayout(gameId, params, stake);
+    }
+
+    function _assertCeiling(uint8 gameId, bytes memory params, uint256 r) internal view {
+        (bool known, uint256 m) = this.maxExt(gameId, params, STAKE);
+        assertTrue(known);
+        (uint256 paid,) = this.settleExt(gameId, r, params, STAKE, type(uint128).max); // pot never binds here
+        assertLe(paid, m);
+    }
+
+    function testFuzz_maxPayout_boundsSettle(uint256 r, uint256 a, uint256 b) public view {
+        _assertCeiling(1, abi.encode(bound(a, 1, 9899)), r);
+        _assertCeiling(2, abi.encode(bound(a, 100, 99_000_000)), r);
+        _assertCeiling(6, abi.encode(bound(a, 100, 99_000_000)), r);
+        _assertCeiling(9, abi.encode(bound(a, 0, 2)), r);
+        _assertCeiling(10, abi.encode(bound(a, 100, 9899), bound(b, 0, 1)), r);
+        _assertCeiling(3, abi.encode(uint256(16), bound(b, 0, 2)), r);
+        _assertCeiling(7, abi.encode(uint256(12), bound(b, 0, 2)), r);
+        _assertCeiling(8, abi.encode(bound(a, 1, 5) * 10, bound(b, 0, 2)), r);
+        _assertCeiling(11, abi.encode(bound(b, 0, 2)), r);
+        _assertCeiling(12, abi.encode(bound(b, 0, 2)), r);
+        _assertCeiling(13, abi.encode(bound(b, 0, 1)), r);
+        _assertCeiling(24, "", r);
+        uint256[] memory picks = new uint256[](bound(a, 1, 10));
+        for (uint256 i = 0; i < picks.length; i++) picks[i] = i + 1;
+        _assertCeiling(4, abi.encode(picks), r);
+    }
+
+    function testFuzz_maxPayout_boundsRoulette(uint256 r, uint8 sel) public view {
+        GamePayouts.RouletteBet[] memory bets = new GamePayouts.RouletteBet[](3);
+        bets[0] = GamePayouts.RouletteBet(0, sel % 37, 100); // straight
+        bets[1] = GamePayouts.RouletteBet(1, 0, 60);         // red
+        bets[2] = GamePayouts.RouletteBet(7, sel % 3, 40);   // dozen
+        _assertCeiling(25, abi.encode(bets), r);
+    }
+
+    // The ceiling is tight, not just an upper bound: the dice win pays exactly it (1.98x at target 5000),
+    // and the best roulette pocket (a straight hit on red in the dozen) pays all three bets.
+    function test_maxPayout_exactValues() public view {
+        (, uint256 dice) = this.maxExt(1, abi.encode(uint256(5000)), STAKE);
+        assertEq(dice, 396);
+        GamePayouts.RouletteBet[] memory bets = new GamePayouts.RouletteBet[](3);
+        bets[0] = GamePayouts.RouletteBet(0, 1, 100); // straight on 1 (red, first dozen): 3600
+        bets[1] = GamePayouts.RouletteBet(1, 0, 60);  // red: 200
+        bets[2] = GamePayouts.RouletteBet(7, 0, 40);  // first dozen: 300
+        (, uint256 rl) = this.maxExt(25, abi.encode(bets), STAKE);
+        assertEq(rl, 3600 + 120 + 120);
+        (bool known,) = this.maxExt(5, "", STAKE); // mines: co-sign only, no recompute mirror
+        assertFalse(known);
+    }
 
     // ===================================================== cascade (gameId 24) ==
     // _cascade takes NO player-supplied params (`payout = _cascade(r, stake)`), so there is no

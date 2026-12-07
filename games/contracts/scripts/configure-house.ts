@@ -94,7 +94,7 @@ export interface ConfigureHouseOpts {
 
 export interface ConfigureHouseResult {
   setHouseKey: viem.Hex
-  mint: viem.Hex
+  mint: viem.Hex | null // null when treasury is 0 (the signer already holds the Chips; it may not own the token)
   fund: viem.Hex
 }
 
@@ -124,13 +124,16 @@ export async function configureHouse(opts: ConfigureHouseOpts): Promise<Configur
   })
   await client.waitForTransactionReceipt({ hash: setHouseKeyHash })
 
-  // ── Step 2: mint treasury ─────────────────────────────────────────────────
-  await client.simulateContract({ address: chips, abi: chipsAbi, functionName: 'mint', args: [account.address, treasury], account })
-  const mintHash = await client.writeContract({
-    address: chips, abi: chipsAbi, functionName: 'mint', args: [account.address, treasury],
-    account, chain: walletClient.chain, ...fee,
-  })
-  await client.waitForTransactionReceipt({ hash: mintHash })
+  // ── Step 2: mint treasury (skipped when treasury is 0) ───────────────────
+  let mintHash: viem.Hex | null = null
+  if (treasury > 0n) {
+    await client.simulateContract({ address: chips, abi: chipsAbi, functionName: 'mint', args: [account.address, treasury], account })
+    mintHash = await client.writeContract({
+      address: chips, abi: chipsAbi, functionName: 'mint', args: [account.address, treasury],
+      account, chain: walletClient.chain, ...fee,
+    })
+    await client.waitForTransactionReceipt({ hash: mintHash })
+  }
 
   // ── Step 3: approve channel to pull `fund` chips (required by fundHouse) ──
   await client.simulateContract({ address: chips, abi: chipsAbi, functionName: 'approve', args: [channel, fund], account })

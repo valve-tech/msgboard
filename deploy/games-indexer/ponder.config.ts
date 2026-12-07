@@ -47,9 +47,10 @@ const FLIP_BOOK_X_START_369 = 27_091_482
 // chain (2026-07-20, hours before the resolvers deployed) — nothing to miss before that.
 const EAS = '0x9e84Aa4BD0C1931A34B14C1EC918A53C33e2B0F8'
 
-// HouseChannel — close-authorization settle + walk-away forfeiture; valve_deployer-owned (2026-07-24
-// valve migration off gibs). NEW address → index from its own creation block.
-const HOUSE_CHANNEL = '0xd0fe186fd3ad3d5766d2fd8af35215ab5d3dfc94'
+// HouseChannel — valve_deployer-owned. The live one (2026-12-07 redeploy: split-not-steal
+// claimForfeit + escrow ceiling at open) plus the retired 2026-07-24 one, so its history stays
+// indexed. startBlock = the retired channel's creation block (the earlier of the two).
+const HOUSE_CHANNEL = ['0x2bb42bf409284e4b424e6fa6c103e42a7e746ee4', '0xd0fe186fd3ad3d5766d2fd8af35215ab5d3dfc94'] as const
 const HOUSE_CHANNEL_START_BLOCK = 24_957_355
 
 // PetitionSignatures (Task H) — unlike the contracts above, this one is NOT deployed yet

@@ -204,7 +204,7 @@ export const DiceScreen = ({
         settlementMode: 1,
         channel: deployment.houseChannel,
       })
-      const openTx = esc.buildOpen(terms, houseSig)
+      const openTx = esc.buildOpen(terms, houseSig, viem.encodeAbiParameters([{ type: 'uint256' }], [tableTargetX100]))
       await walletClient.writeContract({
         address: openTx.address,
         abi: openTx.abi as viem.Abi,

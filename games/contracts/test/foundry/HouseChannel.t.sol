@@ -53,7 +53,7 @@ contract HouseChannelTest is Test {
         OpenTerms memory t = _terms();
         bytes memory sig = _signHouseTerms(t);
         vm.prank(playerWallet);
-        ch.open(t, sig);
+        ch.open(t, sig, abi.encode(uint256(5000)));
         (bytes32 rng, bytes32 csc, bytes32 ph) = ch.tableCommits(TID);
         assertEq(rng, keccak256("commit"));
         assertEq(csc, keccak256("client-commit"));
@@ -69,7 +69,7 @@ contract HouseChannelTest is Test {
         t = _terms();
         bytes memory sig = _signHouseTerms(t); // hoist: vm.prank affects only the very next call
         vm.prank(playerWallet);
-        ch.open(t, sig);
+        ch.open(t, sig, abi.encode(uint256(5000)));
     }
 
     function _state(uint64 nonce, uint256 bp, uint256 bh) internal pure returns (SessionState memory s) {
@@ -117,7 +117,7 @@ contract HouseChannelTest is Test {
         vm.expectEmit(true, true, false, true, address(ch));
         emit Opened(t.tableId, playerWallet, t.playerKey, t.gameId, t.escrowPlayer, t.escrowHouse);
         vm.prank(playerWallet);
-        ch.open(t, sig);
+        ch.open(t, sig, abi.encode(uint256(5000)));
     }
 
     function test_openEscrowsAndReserves() public {
@@ -174,7 +174,7 @@ contract HouseChannelTest is Test {
         bytes memory sig = abi.encodePacked(r, s, v); // hoist before prank+expectRevert
         vm.prank(playerWallet);
         vm.expectRevert(HouseChannel.BadSig.selector);
-        ch.open(t, sig);
+        ch.open(t, sig, abi.encode(uint256(5000)));
     }
 
     function test_doubleSettleRejected() public {
@@ -310,10 +310,10 @@ contract HouseChannelTest is Test {
     function test_claimForfeitConservesPot() public {
         OpenTerms memory t = _terms();
         t.escrowPlayer = 350;
-        t.escrowHouse = 90;
+        t.escrowHouse = 400; // uneven split that still covers the 1.98x dice ceiling
         bytes memory sig = _signHouseTerms(t);
         vm.prank(playerWallet);
-        ch.open(t, sig);
+        ch.open(t, sig, abi.encode(uint256(5000)));
         uint256 poolBefore = ch.housePool();
         uint256 playerBefore = chips.balanceOf(playerWallet);
 
@@ -324,7 +324,7 @@ contract HouseChannelTest is Test {
         ch.resolveTimeout(TID);
 
         assertEq(chips.balanceOf(playerWallet), playerBefore + 350); // player's own escrow back
-        assertEq(ch.housePool(), poolBefore + 90);                   // house's own escrow back
+        assertEq(ch.housePool(), poolBefore + 400);                  // house's own escrow back
         // conservation: total tokens across the player and the contract (pool + any residual escrow)
         // is unchanged by the round — nothing was minted, burned, or expropriated.
         assertEq(chips.balanceOf(playerWallet) + chips.balanceOf(address(ch)), 1_000 + 10_000);

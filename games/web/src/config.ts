@@ -154,8 +154,9 @@ export const deployments: GameDeployment[] = [
     // counting their past rounds (pool slot integrity). Continuity-verified (delta +0) before the swap.
     coinFlipTables: '0xcB71E7124F89a4078F683AFaa8681E3532f8c6bd',
     coinFlipTablesDeployBlock: '25032044',
-    // HouseChannel — close-authorization settle + walk-away forfeiture; valve_deployer-owned, 943 @ block 24957355
-    houseChannel: '0xd0fe186fd3ad3d5766d2fd8af35215ab5d3dfc94',
+    // HouseChannel — split-not-steal claimForfeit + escrow ceiling at open (C1); valve_deployer-owned,
+    // 943 @ block 26094143 (2026-12-07). Retired: 0xd0fe186f… (block 24957355).
+    houseChannel: '0x2bb42bf409284e4b424e6fa6c103e42a7e746ee4',
     // ZK skill games — full real-dictionary set (Sudoku leaderboard + Wordle over Chips escrow).
     sudokuLog: '0xf700e0c1fd235719738cca1cdef6f41bfaef163c',
     sudokuRules: '0x6f9045512ddd9d5a8db4c90377cb4eb052fd940f',
