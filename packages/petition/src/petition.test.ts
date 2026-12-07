@@ -39,7 +39,7 @@ const now = new Date('2026-07-28T10:00:00.000Z')
 
 function makePetition(statement = 'Save the park'): Petition {
   return {
-    id: derivePetitionId(statement, creatorAccount.address, salt),
+    id: derivePetitionId({ statement, creator: creatorAccount.address, salt, chainId: 369 }),
     statement,
     creator: creatorAccount.address,
     createdAt: Math.floor(now.getTime() / 1000),
@@ -150,5 +150,15 @@ describe('createPetition / readPetitions', () => {
     const petitions = await readPetitions(board, 1, now)
     expect(petitions).toHaveLength(1)
     expect(petitions[0].id).toBe(p1.id)
+  })
+
+  it('skips a copy whose id does not match its fields', async () => {
+    const board = fakeBoard()
+    const p1 = makePetition('Save the park')
+    await createPetition(board, { ...p1, chainId: 943 }, now) // same id, other chain: a copy
+    await createPetition(board, p1, now)
+
+    const petitions = await readPetitions(board, 1, now)
+    expect(petitions).toEqual([p1])
   })
 })

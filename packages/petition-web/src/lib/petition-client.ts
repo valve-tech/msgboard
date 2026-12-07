@@ -44,8 +44,8 @@ export interface PetitionSummary {
   capturedCount: number | null
 }
 
-/** `listPetitions` — the Directory's data source: every captured petition descriptor. */
-export async function listPetitions(readBase: string = PETITION_READ_BASE): Promise<PetitionSummary[]> {
+/** `listPetitions` — the Directory's data source: every captured petition descriptor on `chainId`. */
+export async function listPetitions(chainId: number, readBase: string = PETITION_READ_BASE): Promise<PetitionSummary[]> {
   // ONE request. This deliberately does not fetch a tally per petition. It used to, with
   // `Promise.all(petitions.map(fetchPetitionTally))` — one request per petition, unbounded. The
   // live board held 197 petitions on 2026-09-16, each tally costs the read side 1.8-45s, and a
@@ -53,7 +53,7 @@ export async function listPetitions(readBase: string = PETITION_READ_BASE): Prom
   // 182 failed requests and never left "loading the directory…". Worse, the per-tally `.catch`
   // turned each failure into a count of 0, so the list would have shown false zeros. The count is
   // a detail-view concern and PetitionDetail fetches its own, so the directory renders the index.
-  const petitions = await fetchPetitionIndex(readBase)
+  const petitions = await fetchPetitionIndex(chainId, readBase)
   return petitions.map((petition) => ({ petition, capturedCount: null }))
 }
 
@@ -80,12 +80,12 @@ export async function createPetition(
   opts?: { readBase?: string; intervalMs?: number; timeoutMs?: number },
 ): Promise<Petition> {
   const salt = randomSalt()
-  const id = derivePetitionId(statement, creator, salt)
+  const id = derivePetitionId({ statement, creator, salt, chainId })
   const petition: Petition = { id, statement, creator, createdAt: Math.floor(Date.now() / 1000), chainId, salt }
   await postPetitionDescriptor(board, petition)
   const readBase = opts?.readBase ?? PETITION_READ_BASE
   await pollUntil(async () => {
-    const petitions = await fetchPetitionIndex(readBase)
+    const petitions = await fetchPetitionIndex(chainId, readBase)
     return petitions.some((p) => p.id.toLowerCase() === id.toLowerCase())
   }, opts)
   return petition
@@ -122,7 +122,7 @@ export async function signPetition(
   const record = await postSignatureRecord(board, petition, verifyingContract, sign)
   const readBase = opts?.readBase ?? PETITION_READ_BASE
   await pollUntil(async () => {
-    const all = await fetchAllPetitionSignatures(petition.id, readBase)
+    const all = await fetchAllPetitionSignatures(petition, readBase)
     return all.some((s) => s.signer.toLowerCase() === signer.toLowerCase())
   }, opts)
   return record
@@ -148,7 +148,7 @@ export async function verifyAll(
   verifyingContract: Hex,
   readBase: string = PETITION_READ_BASE,
 ): Promise<VerifyResult> {
-  const raw = await fetchAllPetitionSignatures(petition.id, readBase)
+  const raw = await fetchAllPetitionSignatures(petition, readBase)
   const results = await Promise.all(
     raw.map(async (r) => ({ ...r, valid: await verifySignature(petition, r, verifyingContract) }),
   ))

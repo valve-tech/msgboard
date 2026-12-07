@@ -13,6 +13,7 @@ import {
   PETITION_NS,
   type Petition,
   derivePetitionId,
+  legacyPetitionId,
   encodePetition,
   signScope,
 } from '@msgboard/petition'
@@ -26,7 +27,7 @@ const dayMs = 24 * 60 * 60 * 1000
 
 const petition = (statement: string, salt: Hex): Petition => {
   const creator = addr(1)
-  const id = derivePetitionId(statement, creator, salt)
+  const id = derivePetitionId({ statement, creator, salt, chainId: 943 })
   return { id, statement, creator, createdAt: Math.floor(NOW.getTime() / 1000), chainId: 943, salt }
 }
 
@@ -229,5 +230,60 @@ describe('handlePetitionRequest', () => {
     const r = await handlePetitionRequest(route, new URLSearchParams('days=999'), deps(board))
     expect(r.status).toBe(200)
     expect(askedDays).toBe(7) // clamped to the default windowDays, so 7 categories fetched
+  })
+})
+
+describe('handlePetitionRequest: chains', () => {
+  const on = (chainId: number, statement: string): Petition => {
+    const salt = `0x${'05'.repeat(32)}` as Hex
+    const creator = addr(1)
+    const id = derivePetitionId({ statement, creator, salt, chainId })
+    return { id, statement, creator, createdAt: Math.floor(NOW.getTime() / 1000), chainId, salt }
+  }
+  const todayCat = categoryKey(PETITION_NS, INDEX_SCOPE, isoDay(NOW))
+  const index = matchPetitionRoute('/petition/index')!
+  const ids = (r: { body: unknown }) => (r.body as { petitions: Petition[] }).petitions.map((p) => p.id)
+
+  it('?chainId= picks that chain board; other chains and copies drop', async () => {
+    const p943 = on(943, 'testnet')
+    const p369 = on(369, 'mainnet')
+    const copy = { ...p943, chainId: 369 } // a 943 id with its chain swapped
+    const board943 = fakeBoard({ [todayCat]: [encodePetition(p943), encodePetition(p369)] })
+    const board369 = fakeBoard({ [todayCat]: [encodePetition(p369), encodePetition(copy)] })
+    const d: PetitionDeps = { ...deps(board943), chainId: 943, boards: { 369: board369 } }
+
+    expect(ids(await handlePetitionRequest(index, new URLSearchParams(), d))).toEqual([p943.id])
+    expect(ids(await handlePetitionRequest(index, new URLSearchParams('chainId=943'), d))).toEqual([p943.id])
+    expect(ids(await handlePetitionRequest(index, new URLSearchParams('chainId=369'), d))).toEqual([p369.id])
+  })
+
+  it('400 for a chain with no board', async () => {
+    const d: PetitionDeps = { ...deps(fakeBoard({})), chainId: 943 }
+    const r = await handlePetitionRequest(index, new URLSearchParams('chainId=1'), d)
+    expect(r.status).toBe(400)
+  })
+
+  it('archive reads carry the chain filter', async () => {
+    const asked: (number | undefined)[] = []
+    const archive: Archive = {
+      ...fakeArchive({}),
+      query: async (q: ArchiveQuery) => {
+        asked.push(q.chainId)
+        return []
+      },
+    }
+    const d: PetitionDeps = { ...deps(fakeBoard({}), archive, 1), chainId: 943, boards: { 369: fakeBoard({}) } }
+    const tally = matchPetitionRoute(`/petition/0x${'06'.repeat(32)}/tally`)!
+    await handlePetitionRequest(index, new URLSearchParams('chainId=369&days=3'), d)
+    await handlePetitionRequest(tally, new URLSearchParams('chainId=369&days=3'), d)
+    expect(asked.length).toBeGreaterThan(0)
+    expect(new Set(asked)).toEqual(new Set([369]))
+  })
+
+  it('keeps a legacy (chainless) 943 id readable', async () => {
+    const p = petition('old bot petition', `0x${'07'.repeat(32)}` as Hex)
+    const legacy = { ...p, id: legacyPetitionId(p) }
+    const d: PetitionDeps = { ...deps(fakeBoard({ [todayCat]: [encodePetition(legacy)] })), chainId: 943 }
+    expect(ids(await handlePetitionRequest(index, new URLSearchParams(), d))).toEqual([legacy.id])
   })
 })

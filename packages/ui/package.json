@@ -17,7 +17,7 @@
     "@iconify/react": "^6.0.2",
     "@msgboard/games": "*",
     "@msgboard/cosign": "^0.4.0",
-    "@msgboard/petition": "^0.4.0",
+    "@msgboard/petition": "^0.5.0",
     "@msgboard/sdk": "^0.4.0",
     "@msgboard/settle": "*",
     "@noble/ciphers": "^0.6.0",

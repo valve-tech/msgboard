@@ -16,7 +16,7 @@ const verifyingContract = '0x3333333333333333333333333333333333333333' as Hex
 
 function makePetition(statement: string): Petition {
   return {
-    id: derivePetitionId(statement, signerAccount.address, salt),
+    id: derivePetitionId({ statement, creator: signerAccount.address, salt, chainId: 369 }),
     statement,
     creator: signerAccount.address,
     createdAt: 1_753_700_000,

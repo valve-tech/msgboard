@@ -9,7 +9,7 @@ import {
   postSignature,
   readSignatures,
 } from '@msgboard/cosign'
-import { type Petition, decodePetition, encodePetition } from './descriptor.js'
+import { type Petition, decodePetition, encodePetition, isValidPetitionId } from './descriptor.js'
 import { petitionDigest } from './digest.js'
 import { PETITION_NS, INDEX_SCOPE, signScope } from './categories.js'
 
@@ -45,7 +45,8 @@ export async function signPetition(
 
 /**
  * Sweeps the rolling `days`-window of the petition index and decodes each posted descriptor,
- * skipping undecodable junk (the board is open) and deduping by petition id.
+ * skipping undecodable junk (the board is open) and copies whose id does not match their fields,
+ * and deduping by petition id.
  */
 export async function readPetitions(
   board: BoardClient,
@@ -67,6 +68,7 @@ export async function readPetitions(
       } catch {
         continue // undecodable junk under an open category — skip
       }
+      if (!isValidPetitionId(petition)) continue // id does not match its fields: a copy
       if (seen.has(petition.id)) continue
       seen.add(petition.id)
       out.push(petition)

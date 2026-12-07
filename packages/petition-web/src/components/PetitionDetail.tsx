@@ -38,8 +38,8 @@ export function PetitionDetail(props: {
     setLoadError(null)
     try {
       const [records, tally, settled] = await Promise.all([
-        fetchAllPetitionSignatures(petition.id, readBase),
-        fetchPetitionTally(petition.id, readBase),
+        fetchAllPetitionSignatures(petition, readBase),
+        fetchPetitionTally(petition, readBase),
         fetchSettledSigners(petition.chainId, petition.id, indexerBase),
       ])
       setCaptured(records)
@@ -94,6 +94,10 @@ export function PetitionDetail(props: {
 
   const doSettle = useCallback(async () => {
     if (!verifyOutcome || !verifyingContract) return
+    if (wallet.chainId !== petition.chainId) {
+      setSettleState({ state: 'error', detail: `Switch your wallet to chain ${petition.chainId} to settle this petition.` })
+      return
+    }
     setSettleState({ state: 'busy' })
     try {
       const hash = await settleFlow(

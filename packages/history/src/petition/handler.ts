@@ -9,7 +9,12 @@ import type { PetitionRoute } from './router.js'
 
 /** Everything the petition handler needs, injected by the server (and by tests). */
 export type PetitionDeps = {
+  /** The board for `chainId`, served when a request names no chain. */
   board: BoardClient
+  /** The chain of `board`. When set, reads keep only this chain's petitions and archive rows. */
+  chainId?: number
+  /** Boards for more chains, picked by a request's `?chainId=`. */
+  boards?: Record<number, BoardClient>
   archive?: Archive
   /** Conservative board-retention cutoff (days) for the board-vs-archive split (§8/§14). */
   boardRetentionDays: number
@@ -87,12 +92,18 @@ export const handlePetitionRequest = async (
   const windowDays = deps.windowDays ?? DEFAULT_WINDOW_DAYS
   const days = clampDays(num(params, 'days'), windowDays)
 
+  // `?chainId=` picks the board; no param keeps the old single-chain behavior.
+  const chainId = num(params, 'chainId') ?? deps.chainId
+  const board = chainId === deps.chainId ? deps.board : deps.boards?.[chainId as number]
+  if (!board) return { status: 400, body: { ok: false, error: `chain ${chainId} is not served here` } }
+
   if (route.kind === 'index') {
     const categories = resolveIndexCategories(days, now)
     try {
       const petitions = await fetchPetitions({
         categories,
-        board: deps.board,
+        board,
+        chainId,
         archive: deps.archive,
         boardRetentionDays: deps.boardRetentionDays,
         now,
@@ -115,7 +126,8 @@ export const handlePetitionRequest = async (
   try {
     records = await fetchRecords({
       categories,
-      board: deps.board,
+      board,
+      chainId,
       archive: deps.archive,
       boardRetentionDays: deps.boardRetentionDays,
       now,

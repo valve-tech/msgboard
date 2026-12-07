@@ -35,7 +35,7 @@ const STATEMENT = 'We petition the board to keep messages free and permissionles
 
 function seededContent(): { indexCategory: Hex; sigCategory: Hex; petition: Petition; content: Content } {
   const petition: Petition = {
-    id: derivePetitionId(STATEMENT, CREATOR, SALT),
+    id: derivePetitionId({ statement: STATEMENT, creator: CREATOR, salt: SALT, chainId: CHAIN_ID }),
     statement: STATEMENT,
     creator: CREATOR,
     createdAt: Math.floor(Date.now() / 1000),

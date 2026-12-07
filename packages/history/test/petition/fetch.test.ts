@@ -12,7 +12,7 @@ const addr = (n: number): Hex => `0x${n.toString(16).padStart(40, '0')}` as Hex
 
 const petition = (statement: string, salt: Hex): Petition => {
   const creator = addr(1)
-  const id = derivePetitionId(statement, creator, salt)
+  const id = derivePetitionId({ statement, creator, salt, chainId: 943 })
   return {
     id,
     statement,

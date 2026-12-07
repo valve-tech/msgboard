@@ -19,24 +19,27 @@ export interface SignatureRecordView {
 const DAYS = 7
 const PAGE_LIMIT = 1000
 
-/** `GET /petition/index?days=N` → the directory of posted petition descriptors. */
-export async function fetchPetitionIndex(base: string = PETITION_READ_BASE, days = DAYS): Promise<Petition[]> {
-  const url = `${base}/petition/index?days=${days}`
+/** The petition fields a read-side call needs: its id and the chain whose board holds it. */
+export type PetitionRef = Pick<Petition, 'id' | 'chainId'>
+
+/** `GET /petition/index?days=N&chainId=C` → the directory of petition descriptors posted on chain `chainId`. */
+export async function fetchPetitionIndex(chainId: number, base: string = PETITION_READ_BASE, days = DAYS): Promise<Petition[]> {
+  const url = `${base}/petition/index?days=${days}&chainId=${chainId}`
   const res = await fetch(url, { headers: { accept: 'application/json' } })
   if (!res.ok) throw new Error(`petition index fetch failed: HTTP ${res.status}`)
   const json = (await res.json()) as { petitions?: Petition[] }
   return Array.isArray(json.petitions) ? json.petitions : []
 }
 
-/** One page of `GET /petition/:id/signatures?days=N&offset=&limit=`. */
+/** One page of `GET /petition/:id/signatures?days=N&chainId=C&offset=&limit=`. */
 export async function fetchPetitionSignaturesPage(
-  id: Hex,
+  { id, chainId }: PetitionRef,
   offset: number,
   limit: number,
   base: string = PETITION_READ_BASE,
   days = DAYS,
 ): Promise<{ signatures: SignatureRecordView[]; total: number }> {
-  const url = `${base}/petition/${encodeURIComponent(id)}/signatures?days=${days}&offset=${offset}&limit=${limit}`
+  const url = `${base}/petition/${encodeURIComponent(id)}/signatures?days=${days}&chainId=${chainId}&offset=${offset}&limit=${limit}`
   const res = await fetch(url, { headers: { accept: 'application/json' } })
   if (!res.ok) throw new Error(`petition signatures fetch failed: HTTP ${res.status}`)
   const json = (await res.json()) as { signatures?: SignatureRecordView[]; total?: number }
@@ -48,14 +51,14 @@ export async function fetchPetitionSignaturesPage(
  * `VerifyPanel`/`verifyAll` can recompute EVERY posted signature, not just the first batch.
  */
 export async function fetchAllPetitionSignatures(
-  id: Hex,
+  petition: PetitionRef,
   base: string = PETITION_READ_BASE,
   days = DAYS,
 ): Promise<SignatureRecordView[]> {
   const out: SignatureRecordView[] = []
   let offset = 0
   for (;;) {
-    const { signatures, total } = await fetchPetitionSignaturesPage(id, offset, PAGE_LIMIT, base, days)
+    const { signatures, total } = await fetchPetitionSignaturesPage(petition, offset, PAGE_LIMIT, base, days)
     out.push(...signatures)
     offset += signatures.length
     if (signatures.length === 0 || offset >= total) break
@@ -63,13 +66,13 @@ export async function fetchAllPetitionSignatures(
   return out
 }
 
-/** `GET /petition/:id/tally?days=N` → the headline CAPTURED count (posted, unverified). */
+/** `GET /petition/:id/tally?days=N&chainId=C` → the headline CAPTURED count (posted, unverified). */
 export async function fetchPetitionTally(
-  id: Hex,
+  { id, chainId }: PetitionRef,
   base: string = PETITION_READ_BASE,
   days = DAYS,
 ): Promise<{ count: number; signers: Hex[] }> {
-  const url = `${base}/petition/${encodeURIComponent(id)}/tally?days=${days}`
+  const url = `${base}/petition/${encodeURIComponent(id)}/tally?days=${days}&chainId=${chainId}`
   const res = await fetch(url, { headers: { accept: 'application/json' } })
   if (!res.ok) throw new Error(`petition tally fetch failed: HTTP ${res.status}`)
   const json = (await res.json()) as { count?: number; signers?: Hex[] }

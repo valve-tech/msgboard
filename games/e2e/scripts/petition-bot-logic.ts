@@ -19,20 +19,27 @@ export interface PetitionToCreate {
  * Which of `wanted` statements have no matching petition in `existing` yet (matched by statement
  * text — the same statement re-run through this bot always derives the same id via `saltFor`, so a
  * restart is idempotent and never double-creates). `creator` + `saltFor(statement)` derive the id
- * each missing petition WILL have once created.
+ * each missing petition WILL have once created on `chainId`.
  */
-export function petitionsNeedingCreation(
-  existing: Petition[],
-  wanted: string[],
-  creator: Hex,
-  saltFor: (statement: string) => Hex,
-): PetitionToCreate[] {
+export function petitionsNeedingCreation({
+  existing,
+  wanted,
+  creator,
+  saltFor,
+  chainId,
+}: {
+  existing: Petition[]
+  wanted: string[]
+  creator: Hex
+  saltFor: (statement: string) => Hex
+  chainId: number
+}): PetitionToCreate[] {
   const have = new Set(existing.map((p) => p.statement))
   return wanted
     .filter((statement) => !have.has(statement))
     .map((statement) => {
       const salt = saltFor(statement)
-      return { statement, salt, id: derivePetitionId(statement, creator, salt) }
+      return { statement, salt, id: derivePetitionId({ statement, creator, salt, chainId }) }
     })
 }
 

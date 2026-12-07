@@ -31,6 +31,8 @@ export type FetchRecordsArgs = {
   now?: Date
   /** Optional label builder for `category_text`. */
   categoryText?: (c: ResolvedCategory) => string
+  /** Board chain. When set, archive reads keep only this chain (a category exists on every chain). */
+  chainId?: number
 }
 
 const dayMs = 24 * 60 * 60 * 1000
@@ -51,6 +53,7 @@ export const fetchRecords = async (args: FetchRecordsArgs): Promise<CosignRecord
     adapter,
     now = new Date(),
     categoryText,
+    chainId,
   } = args
   const today = Math.floor(now.getTime() / dayMs)
 
@@ -71,7 +74,7 @@ export const fetchRecords = async (args: FetchRecordsArgs): Promise<CosignRecord
         throw new Error(
           `fetchRecords: archive required for older day ${cat.isoDay} but none provided`,
         )
-      const rows = await archive.query({ category: cat.category, limit: 1000 })
+      const rows = await archive.query({ category: cat.category, chainId, limit: 1000 })
       datas = rows.map((r) => r.data).filter((d): d is Hex => Boolean(d)) as Hex[]
     }
 

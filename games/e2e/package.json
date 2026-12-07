@@ -24,7 +24,7 @@
     "@msgboard/games-house-service": "*",
     "@msgboard/hilo-war": "*",
     "@msgboard/games": "*",
-    "@msgboard/petition": "^0.4.0",
+    "@msgboard/petition": "^0.5.0",
     "@msgboard/pow-grinder": "^0.4.0",
     "@msgboard/raffle": "*",
     "@gibs/random": "^0.0.19",

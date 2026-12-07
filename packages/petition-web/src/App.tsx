@@ -20,13 +20,14 @@ export function App() {
   // ── board endpoint (chain selector — default 369, 943 for demo/bots) ───────────────────────
   const [boardIdx, setBoardIdx] = useState(0) // BOARD_ENDPOINTS[0] === PulseChain mainnet 369
   const endpoint = BOARD_ENDPOINTS[boardIdx]
-  const [factors, setFactors] = useState<BoardFactors | null>(null)
+  // Factors carry their chain, so a board is never built from one chain's rpc and another's factors.
+  const [factors, setFactors] = useState<(BoardFactors & { chainId: number }) | null>(null)
 
   useEffect(() => {
     let cancelled = false
     setFactors(null)
     void fetchBoardFactors(endpoint.rpc, endpoint.chainId).then((f) => {
-      if (!cancelled) setFactors(f)
+      if (!cancelled) setFactors({ ...f, chainId: endpoint.chainId })
     })
     return () => {
       cancelled = true
@@ -37,7 +38,7 @@ export function App() {
   const onProgress = useCallback((msg: ProgressMsg) => setGrind(msg), [])
 
   const board = useMemo<BoardClient | null>(() => {
-    if (!factors) return null
+    if (!factors || factors.chainId !== endpoint.chainId) return null
     return makeWorkerBoard({
       rpc: endpoint.rpc,
       chainId: endpoint.chainId,
@@ -47,8 +48,8 @@ export function App() {
     })
   }, [endpoint.rpc, endpoint.chainId, factors, onProgress])
 
-  const verifyingContract = useMemo(() => petitionAddressFor(endpoint.chainId), [endpoint.chainId])
   const meta = chainMeta(endpoint.chainId)
+  const boardVerifier = petitionAddressFor(endpoint.chainId)
 
   // ── directory ────────────────────────────────────────────────────────────────────────────────
   const [view, setView] = useState<View>('directory')
@@ -61,19 +62,22 @@ export function App() {
     setDirLoading(true)
     setDirError(null)
     try {
-      setSummaries(await listPetitions(PETITION_READ_BASE))
+      setSummaries(await listPetitions(endpoint.chainId, PETITION_READ_BASE))
     } catch (e) {
       setDirError(e instanceof Error ? e.message : 'Failed to load the petition directory')
     } finally {
       setDirLoading(false)
     }
-  }, [])
+  }, [endpoint.chainId])
 
   useEffect(() => {
     void reloadDirectory()
   }, [reloadDirectory])
 
+  // A petition is read, signed and settled on its own chain: opening one moves the board to it.
   const openPetition = useCallback((p: Petition) => {
+    const idx = BOARD_ENDPOINTS.findIndex((b) => b.chainId === p.chainId)
+    if (idx >= 0) setBoardIdx(idx)
     setSelected(p)
     setView('detail')
   }, [])
@@ -120,7 +124,7 @@ export function App() {
 
       <div className="cfg" style={{ marginBottom: 18 }}>
         <span>
-          board {meta.name} {endpoint.chainId} · {verifyingContract ? short(verifyingContract) : 'no verifier configured'}
+          board {meta.name} {endpoint.chainId} · {boardVerifier ? short(boardVerifier) : 'no verifier configured'}
           {grind ? ` · grinding ${grind.stats.iterations.toString()} iters` : ''}
         </span>
         <Menu label="board endpoint" options={BOARD_ENDPOINTS.map((b) => b.label)} value={boardIdx} onChange={setBoardIdx} />
@@ -153,9 +157,9 @@ export function App() {
       {view === 'detail' && selected && (
         <PetitionDetail
           petition={selected}
-          board={board}
+          board={endpoint.chainId === selected.chainId ? board : null}
           wallet={wallet}
-          verifyingContract={verifyingContract}
+          verifyingContract={petitionAddressFor(selected.chainId)}
           readBase={PETITION_READ_BASE}
           indexerBase={PETITION_INDEXER_URL}
           onBack={() => setView('directory')}
