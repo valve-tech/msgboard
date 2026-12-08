@@ -10,6 +10,7 @@
  * opt-in `petition` group (Task H) on the SAME server/port — petition-web's read-side calls this same
  * host for `/petition/index`, `/petition/:id/signatures`, `/petition/:id/tally` (see
  * ansible/deploy-cosign-archive.yml, which routes both groups under cosign-archive.msgboard.xyz).
+ * The opt-in `stats` group (`/stats/:chainId`) feeds the History section of msgboard.xyz's Activity tab.
  *
  * There is NO relayer/write-side here — the box's `indexer` container owns the write path and
  * the schema. This process only reads: the shared Postgres archive (aged-out shares) plus the
@@ -112,6 +113,8 @@ const server = archiveServer({
   // needed here. No team-file/owners concept for petitions. `chainId` makes reads keep only the
   // named chain; `boards` adds the other chains a request can pick with `?chainId=`.
   petition: { board, chainId, boards: petitionBoards, boardRetentionDays },
+  // Per-chain archive counts for the msgboard.xyz Activity tab (`/stats/:chainId?days=N`).
+  stats: { pool },
 })
 
 console.log(`archive:        ${databaseUrl.replace(/:[^:@/]+@/, ':****@')}`)

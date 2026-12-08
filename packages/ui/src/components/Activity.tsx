@@ -1,8 +1,8 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Icon } from '@iconify/react'
 import { hexToString, type Hex } from 'viem'
 import type { Content } from '@msgboard/sdk'
-import { useChainStore, selectName } from '../stores/chain'
+import { useChainStore, selectName, selectChain } from '../stores/chain'
 import { isPrintable, resolveCategoryValue, stripPadding } from '../lib/tree-format'
 
 const BUCKETS = 12
@@ -66,7 +66,87 @@ export function boardActivity(content: Content, latestBlock: bigint | null) {
   }
 }
 
-export function Activity() {
+/** The archive read API. It keeps every board message the box indexer saw, for these chains only. */
+export const STATS_BASE: string = import.meta.env.VITE_STATS_BASE ?? 'https://cosign-archive.msgboard.xyz'
+const STATS_CHAINS = [1, 369, 943, 11155111]
+
+export type ChainStats = {
+  chainId: number
+  total: number
+  last24h: number
+  firstSeen: string | null
+  days: { day: string; count: number }[]
+}
+
+const panel = 'flex flex-col gap-2 bg-white p-2 ring-1 ring-gray-300 sm:p-4 dark:bg-gray-950 dark:ring-gray-600'
+const heading = 'flex items-center gap-2 text-sm font-semibold text-gray-800 dark:text-gray-100'
+const big = 'font-mono tabular-nums text-lg font-semibold text-gray-900 dark:text-white'
+
+/** All-time archive counts and a 30-day daily bar row for one chain. */
+export function History({ chainId, fetchImpl = fetch }: { chainId: number; fetchImpl?: typeof fetch }) {
+  const [state, setState] = useState<{ chainId: number; stats?: ChainStats; failed?: boolean } | null>(null)
+  useEffect(() => {
+    const ctrl = new AbortController()
+    fetchImpl(`${STATS_BASE}/stats/${chainId}?days=30`, { signal: ctrl.signal })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((stats: ChainStats) => setState({ chainId, stats }))
+      .catch(() => ctrl.signal.aborted || setState({ chainId, failed: true }))
+    return () => ctrl.abort()
+  }, [chainId, fetchImpl])
+
+  const stats = state?.chainId === chainId ? state.stats : undefined
+  const peak = Math.max(1, ...(stats?.days.map((d) => d.count) ?? []))
+  return (
+    <div className={panel}>
+      <h3 className={heading}>
+        <Icon icon="mdi:history" className="size-4 shrink-0 text-indigo-500" />
+        History
+      </h3>
+      {!stats ? (
+        <p className="text-sm text-gray-500 dark:text-gray-400">
+          {state?.chainId === chainId && state.failed ? 'History is unavailable right now.' : 'Reading the archive…'}
+        </p>
+      ) : (
+        <>
+          <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-gray-600 dark:text-gray-300">
+            <span>
+              <span className={big}>{stats.total.toLocaleString('en-US')}</span> messages all time
+            </span>
+            <span>
+              <span className={big}>{stats.last24h.toLocaleString('en-US')}</span> in the last 24h
+            </span>
+            {stats.firstSeen && (
+              <span>
+                since <span className="font-mono tabular-nums">{stats.firstSeen.slice(0, 10)}</span>
+              </span>
+            )}
+          </div>
+          {stats.days.length > 0 && (
+            <div className="flex flex-col gap-1">
+              <div className="flex h-16 items-end gap-px" aria-label="messages per day">
+                {stats.days.map((d) => (
+                  <div
+                    key={d.day}
+                    title={`${d.day}: ${d.count.toLocaleString('en-US')}`}
+                    className="flex-1 bg-indigo-500"
+                    style={{ height: `${(d.count / peak) * 100}%`, minHeight: d.count ? 2 : 0 }}
+                  />
+                ))}
+              </div>
+              <div className="flex justify-between text-[11px] text-gray-500 dark:text-gray-400">
+                <span className="font-mono tabular-nums">{stats.days[0].day}</span>
+                <span className="font-mono tabular-nums">today (UTC)</span>
+              </div>
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  )
+}
+
+export function Activity({ fetchImpl }: { fetchImpl?: typeof fetch } = {}) {
+  const chainId = useChainStore((s) => selectChain(s)?.id)
   const content = useChainStore((s) => s.content)
   const latestBlock = useChainStore((s) => s.latestBlockNumber)
   const loading = useChainStore((s) => s.loading)
@@ -77,19 +157,23 @@ export function Activity() {
   )
   const peak = Math.max(1, ...buckets.map((b) => b.count))
 
+  const history =
+    chainId !== undefined && STATS_CHAINS.includes(chainId) ? <History chainId={chainId} fetchImpl={fetchImpl} /> : null
+
   if (!content) {
     return (
-      <p className="p-2 text-sm text-gray-500 dark:text-gray-400">
-        {loading ? 'Reading the board…' : 'No board data for this chain yet.'}
-      </p>
+      <div className="flex w-full flex-col gap-2">
+        {history}
+        <p className="p-2 text-sm text-gray-500 dark:text-gray-400">
+          {loading ? 'Reading the board…' : 'No board data for this chain yet.'}
+        </p>
+      </div>
     )
   }
 
-  const panel = 'flex flex-col gap-2 bg-white p-2 ring-1 ring-gray-300 sm:p-4 dark:bg-gray-950 dark:ring-gray-600'
-  const heading = 'flex items-center gap-2 text-sm font-semibold text-gray-800 dark:text-gray-100'
-
   return (
     <div className="flex w-full flex-col gap-2">
+      {history}
       <div className={panel}>
         <h3 className={heading}>
           <Icon icon="mdi:chart-bar" className="size-4 shrink-0 text-indigo-500" />
@@ -97,14 +181,10 @@ export function Activity() {
         </h3>
         <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-gray-600 dark:text-gray-300">
           <span>
-            <span className="font-mono tabular-nums text-lg font-semibold text-gray-900 dark:text-white">{total}</span>{' '}
-            messages
+            <span className={big}>{total}</span> messages
           </span>
           <span>
-            <span className="font-mono tabular-nums text-lg font-semibold text-gray-900 dark:text-white">
-              {categories.length}
-            </span>{' '}
-            categories
+            <span className={big}>{categories.length}</span> categories
           </span>
           {latestBlock !== null && (
             <span>

@@ -21,3 +21,7 @@ export type { PetitionDeps, PetitionResult } from './petition/handler.js'
 export type { PetitionOption } from './server.js'
 export type { PetitionRoute } from './petition/router.js'
 export type { PetitionView } from './petition/fetch.js'
+
+export type { StatsOption } from './server.js'
+export { STATS_CHAINS } from './stats.js'
+export type { ChainStats, StatsDeps } from './stats.js'

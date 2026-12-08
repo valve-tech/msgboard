@@ -6,6 +6,7 @@ import { matchCosignRoute } from './cosign/router.js'
 import { loadTeamFile, type TeamFile, type TeamFileInput } from './cosign/team-file.js'
 import { type PetitionDeps, handlePetitionRequest } from './petition/handler.js'
 import { matchPetitionRoute } from './petition/router.js'
+import { createStatsHandler, matchStatsRoute, type StatsDeps } from './stats.js'
 
 export type CosignOption = Omit<CosignDeps, 'teamFile'> & {
   /** The registry team-file: a loaded TeamFile, a raw object, or a JSON path. */
@@ -13,6 +14,8 @@ export type CosignOption = Omit<CosignDeps, 'teamFile'> & {
 }
 
 export type PetitionOption = PetitionDeps
+
+export type StatsOption = StatsDeps
 
 export type ArchiveServerOptions = {
   /** The archive to serve. */
@@ -43,6 +46,12 @@ export type ArchiveServerOptions = {
    * Absent → the server is unchanged.
    */
   petition?: PetitionOption
+  /**
+   * Opt-in stats endpoint group. When present, the same server answers
+   * `/stats/:chainId?days=N`: all-time total, last-24h count, first-seen time,
+   * and messages per UTC day. Absent → the server is unchanged.
+   */
+  stats?: StatsOption
 }
 
 export type ArchiveServer = {
@@ -131,6 +140,8 @@ export const archiveServer = (options: ArchiveServerOptions): ArchiveServer => {
       }
     : undefined
 
+  const statsHandler = options.stats ? createStatsHandler(options.stats) : undefined
+
   const server = createServer(async (req, res) => {
     const url = new URL(req.url ?? '/', `http://${host}:${port}`)
 
@@ -178,6 +189,22 @@ export const archiveServer = (options: ArchiveServerOptions): ArchiveServer => {
           return respond(res, 500, {
             ok: false,
             error: publicError('petition query failed', error),
+          })
+        }
+      }
+    }
+
+    if (statsHandler && req.method === 'GET') {
+      const route = matchStatsRoute(url.pathname)
+      if (route) {
+        if (!authorized(req)) return respond(res, 401, { ok: false, error: 'unauthorized' })
+        try {
+          const result = await statsHandler(route, url.searchParams)
+          return respond(res, result.status, result.body)
+        } catch (error) {
+          return respond(res, 500, {
+            ok: false,
+            error: publicError('stats query failed', error),
           })
         }
       }
