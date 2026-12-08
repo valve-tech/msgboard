@@ -1,6 +1,18 @@
 # MsgBoard — Progress
 
-Updated: 2026-12-07
+Updated: 2026-12-08
+
+## ARCHIVE HISTORY VIEW (2026-12-08, PR #116, deployed)
+
+- msgboard.xyz Activity tab has a History section: all-time total, last 24 hours, first-seen date, and a
+  30-day daily bar row for the selected chain. Source: the new opt-in `stats` group in @msgboard/history,
+  served by cosign-archive at cosign-archive.msgboard.xyz/stats/<chainId> for 1, 369, 943, and 11155111,
+  with CORS for msgboard.xyz and a 5-minute cache. Live: 0.2-0.9 s per chain.
+- No npm release: deploy-cosign-archive.yml builds packages/history from source on the box. The runbook adds
+  the /stats route and a stats smoke (msgboard-ansible 1081750).
+- Owner decision 12-08: the operator refund fork proof is accepted; no live cast-watcher pause.
+- Vacuumed message_archive 12-08 (1.7 s): count-query heap fetches 86,900 -> 8.
+- packages/ui typecheck is clean once packages/petition is built (the error was a stale local dist).
 
 ## FOUR TRACKS IN PARALLEL (2026-12-07, PRs #109-#114, all deployed)
 
@@ -27,9 +39,6 @@ Updated: 2026-12-07
   deploy-games-indexer `-e reindex=true` forces a fresh ponder schema (183ed4e).
 
 Open from this round:
-- [ ] Archive history view (messages/day, all-time per chain): stats endpoint in @msgboard/history, Caddy
-      route with CORS, archive redeploy.
-- [ ] Owner: accept the operator refund fork proof, or pause the 943 cast-watcher ~35 min for a live one.
 - [ ] Watch: 943 cast-watcher casts after the 12-07 23:15 restart (no rounds opened yet to prove it).
 - [ ] DiceScreen open path signs with a demo house key; the live HouseChannel rejects it.
 - [ ] Before any 369 HouseChannel deploy: deploy-house.ts with the forge build; check for MCOPY.
