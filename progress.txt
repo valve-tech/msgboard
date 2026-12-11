@@ -2,24 +2,22 @@
 
 Updated: 2026-12-11
 
-## RANDOM INDEXER READ-ONLY API (2026-12-11, PR #121 merged, NOT YET DEPLOYED)
+## RANDOM INDEXER READ-ONLY API (2026-12-11, PR #121, deployed)
 
 - Owner decision 12-11: keep /sql public on evm-943-entropy.msgboard.xyz (outside users of @ponder/client may
-  rely on it). Ponder guards it (read-only transaction, statement allow-list, no SET/RESET, no set_config or
-  pg_sleep in 0.16.6 source), but the indexer connects as the superuser and has no query timeout.
-- Containment (#121, 8267d7f): new container random-indexer-943-api runs `ponder serve` as role entropy_ro
-  (SELECT only, read-only, statement_timeout=5000 in the URL). The indexer keeps the superuser to create tables.
-  Runbook msgboard-ansible deploy-random-indexer-api.yml (a6bb3a6, 25c3e19): creates the role, revokes TEMP and
-  public CREATE from PUBLIC in the entropy database (only the superuser uses it; checked), encrypts the password
-  to /etc/credstore.encrypted/entropy-ro, installs the new msgboard-compose, repoints Caddy (backup + rollback).
-- BLOCKED: the 1Password service account cannot create items in the valve vault (permission error), and the
-  desktop session was signed out. Needed once: create item "entropy read-only role" (login, 32 letters+digits)
-  with the desktop session, then rerun the runbook and the live tests (/sql allowed and rejected queries,
-  /graphql, entropy_ro write/temp/public-create fail, 5 s timeout, indexer head, 0 restarts).
-- DEPLOY HAZARD until the runbook runs once: docker-compose.prod.yml now requires ENTROPY_RO_PASSWORD, so any
-  other deploy that syncs prod.yml and runs msgboard-compose fails. Run this runbook first.
-- The main checkout ansible/ copies of the runbook and files/msgboard-compose are synced with msgboard-ansible.
-- After a reindex the schema name changes: rerun the runbook so the grants follow.
+  rely on it). Contained instead: Caddy now routes the host to random-indexer-943-api (`ponder serve`), which
+  connects as role entropy_ro. The indexer keeps the superuser, because it creates tables.
+- entropy_ro: SELECT on the live schema only; statement_timeout 5s, default_transaction_read_only on,
+  max_parallel_workers_per_gather 0, CONNECTION LIMIT 32 (ponder serve opens 28 readonly + 2 internal + listen).
+  TEMP on the entropy database and CREATE on public are revoked from PUBLIC (only the superuser uses entropy).
+- Live tests 12-11: /sql allowed query 200 (0.3-1 s); SET, RESET, set_config, pg_sleep, INSERT, and system
+  tables refused by the Ponder guard; GraphQL 200. As entropy_ro inside a READ WRITE transaction: update, temp
+  table, create in public, create in the schema all "permission denied"; pg_sleep(10) cancelled at 5 s.
+- Known limit: Ponder retries a timed-out /sql query for about 114 s, so one bad request costs a string of
+  5 s attempts (now 1 backend each, not 3). Indexer and API 0 restarts; indexer head advancing.
+- Runbook msgboard-ansible deploy-random-indexer-api.yml (a6bb3a6 .. c225f6f) is rerunnable. Password item
+  "entropy read-only role" in the valve vault (created with the desktop session: the service account is
+  read-only there). After a reindex the schema name changes: rerun the runbook so the grants follow.
 - Closed 12-11: the 943 cast-watcher cast 1,962 times since its 12-07 restart, 0 restarts, ~1% failed casts.
 
 ## PULL REQUEST #82 LEFTOVERS PORTED (2026-12-10, PR #118, released v0.5.1, deployed)
