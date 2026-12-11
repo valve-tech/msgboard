@@ -1,8 +1,8 @@
 # MsgBoard — Progress
 
-Updated: 2026-12-10
+Updated: 2026-12-11
 
-## PULL REQUEST #82 LEFTOVERS PORTED (2026-12-10, PR #118, IN FLIGHT)
+## PULL REQUEST #82 LEFTOVERS PORTED (2026-12-10, PR #118, released v0.5.1, deployed)
 
 - #82 was closed as superseded on 12-07, but master lacked parts of it. #118 ports them onto the 0.4.2 API:
   core keyset walker (sdk contentAll now uses it); node-check pages each node with msgboard_contentPage and
@@ -11,9 +11,9 @@ Updated: 2026-12-10
   Dropped: page walkers with no caller, and the history downgrade in #82.
 - Versions bumped in #118: core 0.4.3, sdk 0.4.3, hardhat 0.4.1, relayer 0.4.2 (sdk/hardhat/relayer ranges ^0.4.3).
 - Checked live 12-10: the node accepts msgboard_contentPage fromBlock as a hex string or a number.
-- Next, in order: CI green on #118, merge, sync GitLab, tag v0.5.1 (publish.yml releases only versions not
-  on npm), deploy-msgboard-core.yml (relayer) with 0 restarts, deploy-msgboard-ui.yml and a browser check of the
-  docs readme section (text now recommends contentAll).
+- Done 12-11: #118 merged (95fff4f); tag v0.5.1 published core 0.4.3, sdk 0.4.3, hardhat 0.4.1, relayer 0.4.2 with
+  provenance; deploy-msgboard-core.yml failed=0, all 6 core containers 0 restarts and 0 errors; deploy-msgboard-ui.yml
+  failed=0; #/docs shows the contentAll text, no console errors.
 - Known blemish: the relayer/games change sits inside the "docs(sdk)" commit; splitting needs a force-push.
 - Gotcha: a credential-guard hook now blocks commands that name a key file path or a demo key in a URL. Reach
   the box with `ansible msgboard -m script -a <file>`, and build demo URLs inside a script file.
