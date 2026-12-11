@@ -49,8 +49,10 @@ const hash = await board.addMessage(work.message)
 ```ts
 const status = await board.status()       // enabled, counts, difficulty factors
 const categories = await board.categories()
-const content = await board.content()      // messages grouped by category
+const content = await board.contentAll()   // every message, grouped by category, read in pages
 ```
+
+`contentAll()` reads the whole board in pages with `msgboard_contentPage`, so one big board never comes back as one oversized answer. `content()` still works, but it asks for the whole board in one call, which a gateway can refuse once the board is large. Prefer `contentAll()`.
 
 ## Finding a node
 
@@ -567,7 +569,7 @@ Optional second parameter to msgboard_subscribe. Omit it to receive every messag
 | Field | Type | Description |
 | --- | --- | --- |
 | `limit` (required) | `integer` | Page size. A plain JSON integer. Valve's public keys accept 1 to 296. |
-| `after` | `any` | The `next` cursor from the previous page. Omit it, or send null, for the first page. |
+| `after` | `Hex | null` | The `next` cursor from the previous page. Omit it, or send null, for the first page. |
 | `category` | `Hex` | Restrict to one category hash. |
 | `fromBlock` | `Hex` | Lower block bound (hex quantity). |
 | `toBlock` | `Hex` | Upper block bound (hex quantity). |
@@ -577,7 +579,7 @@ Optional second parameter to msgboard_subscribe. Omit it to receive every messag
 | Field | Type | Description |
 | --- | --- | --- |
 | `content` (required) | `Content` |  |
-| `next` (required) | `any` | Pass this back as `after` for the next page. null means the board is fully read. |
+| `next` (required) | `Hex | null` | Pass this back as `after` for the next page. null means the board is fully read. |
 
 <!-- GENERATED:OPENRPC:END -->
 

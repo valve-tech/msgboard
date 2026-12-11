@@ -27,6 +27,8 @@
 // endpoints, or at distinct keys known to land on different homes. `endpointsDiffer`
 // below is the guard against that mistake, not a substitute for configuring it right.
 
+import { isArgCountError, isMethodNotFound, keysetPages, type RpcCall } from '@msgboard/core'
+
 import type { Fetcher } from './check.js'
 
 /** How much of the combined board two replicas must share to count as converged. */
@@ -47,6 +49,8 @@ export interface BoardSnapshot {
   reason?: string
   /** Every message hash the board holds, across every category. */
   hashes: ReadonlySet<string>
+  /** How the node answered: 'page' (msgboard_contentPage) or 'whole' (one legacy call). */
+  mode?: BoardMode
   /** The node's own identity, when it offers one. Used to catch self-comparison. */
   nodeId?: string
 }
@@ -82,6 +86,12 @@ export interface ConvergenceDeps {
    * The verdict becomes `cannot-check`, because that is what it is.
    */
   requireNonEmpty?: boolean
+  /**
+   * Refuse a load-balanced gateway. A paged walk through one can take each
+   * page from a different replica, so it compares a blend, not a node.
+   * Set it wherever replicas are compared against each other.
+   */
+  requireDirect?: boolean
   /** Injected so tests do not wait. */
   sleep?: (ms: number) => Promise<void>
 }
@@ -98,44 +108,81 @@ const rpc = async (
     body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
   })
   if (!response.ok) throw new Error(`HTTP ${response.status}`)
-  const body = (await response.json()) as { result?: unknown; error?: { message?: string } }
-  if (body.error) throw new Error(body.error.message ?? 'rpc error')
+  const body = (await response.json()) as {
+    result?: unknown
+    error?: { code?: number; message?: string; data?: unknown }
+  }
+  // Keep the JSON-RPC code: the page walker reads -32601 to find a node without msgboard_contentPage.
+  if (body.error) {
+    throw Object.assign(new Error(body.error.message ?? 'rpc error'), { code: body.error.code, data: body.error.data })
+  }
   return body.result
 }
 
+/** How a node answered: paged with msgboard_contentPage, or one legacy whole-board call. */
+export type BoardMode = 'page' | 'whole'
+
+/** The valve.city gateway balances calls over replicas. It is not one node. */
+export const isGatewayUrl = (url: string): boolean => /^https?:\/\/one\.valve\.city\//i.test(url)
+
+/** Page size for a read through Valve's public keys: the gateway accepts 1 to 296. */
+const PAGE_LIMIT = 296
+
+/** Adds every hash in one page's content to `hashes`, lower-cased. */
+const addHashes = (hashes: Set<string>, content: Record<string, unknown> | undefined): void => {
+  for (const messages of Object.values(content ?? {})) {
+    if (Array.isArray(messages)) {
+      for (const message of messages) {
+        const hash = (message as { hash?: unknown } | null)?.hash
+        if (typeof hash === 'string') hashes.add(hash.toLowerCase())
+      }
+    } else if (messages && typeof messages === 'object') {
+      for (const hash of Object.keys(messages)) hashes.add(hash.toLowerCase())
+    }
+  }
+}
+
 /**
- * Every message hash on one node's board.
+ * The legacy whole-board read. erigon-pulse refuses any argument, so a call
+ * with `{}` that fails on argument count is retried with no params.
+ */
+const readWholeBoard = async (call: RpcCall): Promise<Record<string, unknown>> => {
+  try {
+    return ((await call('msgboard_content', [{}])) ?? {}) as Record<string, unknown>
+  } catch (error) {
+    if (!isArgCountError(error)) throw error
+    return ((await call('msgboard_content', [])) ?? {}) as Record<string, unknown>
+  }
+}
+
+/**
+ * Every message hash on one node's board, read on THIS endpoint.
  *
- * `msgboard_content` returns a map of category to messages. Both shapes seen in the
- * wild are handled: a map keyed by hash, and an array of message objects.
+ * Pages the board with `msgboard_contentPage`. A node without that method, or
+ * a reth rollout that moves the gateway pin mid-walk (page 1 from a new node,
+ * page 2 from an old one), discards the partial pages and reads the whole
+ * board once with `msgboard_content`. `mode` says which one answered.
  */
 export const snapshotBoard = async (fetcher: Fetcher, endpoint: string): Promise<BoardSnapshot> => {
+  const call: RpcCall = (method, params) => rpc(fetcher, endpoint, method, params)
   try {
-    // Two signatures exist in the wild. Ours takes an optional filter object; the
-    // erigon-pulse reference takes no arguments and rejects one with "too many
-    // arguments, want at most 0". Try the filter form, fall back to the bare form,
-    // so a node is never recorded as unreachable over an argument-count difference.
-    let content: Record<string, unknown>
-    try {
-      // Valve's gateway refuses a public-key board read without a numeric limit of 1 to 296.
-      content = (await rpc(fetcher, endpoint, 'msgboard_content', [{ limit: 296 }])) as Record<string, unknown>
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error)
-      if (!/too many arguments|invalid.*param|at most 0/i.test(message)) throw error
-      content = (await rpc(fetcher, endpoint, 'msgboard_content', [])) as Record<string, unknown>
-    }
     const hashes = new Set<string>()
-    for (const messages of Object.values(content ?? {})) {
-      if (Array.isArray(messages)) {
-        for (const message of messages) {
-          const hash = (message as { hash?: unknown } | null)?.hash
-          if (typeof hash === 'string') hashes.add(hash.toLowerCase())
-        }
-      } else if (messages && typeof messages === 'object') {
-        for (const hash of Object.keys(messages)) hashes.add(hash.toLowerCase())
+    let mode: BoardMode = 'page'
+    try {
+      for await (const page of keysetPages<{ content: Record<string, unknown>; next: string | null }>(
+        call,
+        'msgboard_contentPage',
+        { limit: PAGE_LIMIT },
+      )) {
+        addHashes(hashes, page.content)
       }
+    } catch (error) {
+      if (!isMethodNotFound(error)) throw error
+      hashes.clear()
+      mode = 'whole'
+      addHashes(hashes, await readWholeBoard(call))
     }
-    return { endpoint, ok: true, hashes }
+    return { endpoint, ok: true, hashes, mode }
   } catch (error) {
     return {
       endpoint,
@@ -210,6 +257,20 @@ export const checkConvergence = async (deps: ConvergenceDeps): Promise<Convergen
       union: 0,
       overlap: 0,
       report: describe('cannot-check', snapshots, 0, 0, 0),
+    }
+  }
+
+  const gateway = deps.requireDirect ? deps.endpoints.find(isGatewayUrl) : undefined
+  if (gateway) {
+    return {
+      verdict: 'cannot-check',
+      snapshots: [],
+      shared: 0,
+      union: 0,
+      overlap: 0,
+      report:
+        `CANNOT CHECK — ${gateway} is a load-balanced gateway. A paged walk through it mixes ` +
+        'replicas. Set CONVERGENCE_<chain> to per-node URLs.',
     }
   }
 
