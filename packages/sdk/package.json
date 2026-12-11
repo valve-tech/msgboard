@@ -1,6 +1,6 @@
 {
   "name": "@msgboard/sdk",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "description": "MsgBoard client SDK for the msgboard_ JSON-RPC module",
   "repository": "github:valve-tech/msgboard",
   "author": "MsgBoard",
@@ -67,7 +67,7 @@
     "ws": "^8.21.3"
   },
   "dependencies": {
-    "@msgboard/core": "^0.4.0",
+    "@msgboard/core": "^0.4.3",
     "bn.js": "^5.2.1",
     "debug": "^4.4.0",
     "elliptic": "^6.6.1",

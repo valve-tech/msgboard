@@ -42,7 +42,7 @@
     "dist/"
   ],
   "dependencies": {
-    "@msgboard/core": "^0.4.2"
+    "@msgboard/core": "^0.4.3"
   },
   "devDependencies": {
     "typescript": "^5.8.2",
