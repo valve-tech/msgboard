@@ -61,8 +61,9 @@ export const CONTENT_PAGE_SIZE = 296
 /** Block numbers go on the wire as hex quantities; a bigint cannot go into JSON. */
 const toWireFilter = ({ fromBlock, toBlock, ...rest }: ContentFilter) => ({
   ...rest,
-  ...(fromBlock !== undefined ? { fromBlock: toHex(fromBlock) } : {}),
-  ...(toBlock !== undefined ? { toBlock: toHex(toBlock) } : {}),
+  // Hardhat task arguments arrive as null when unset; null means no bound.
+  ...(fromBlock !== undefined && fromBlock !== null ? { fromBlock: toHex(fromBlock) } : {}),
+  ...(toBlock !== undefined && toBlock !== null ? { toBlock: toHex(toBlock) } : {}),
 })
 
 export class MsgBoardClient {
