@@ -15,7 +15,15 @@ import type {
   WorkResult,
   WorkStats,
 } from '@msgboard/core'
-import { categoryHash, createChallengeSearch, difficulty, encodeData, toRLP } from '@msgboard/core'
+import {
+  categoryHash,
+  createChallengeSearch,
+  difficulty,
+  encodeData,
+  keysetPages,
+  type RpcCall,
+  toRLP,
+} from '@msgboard/core'
 import { loadDefaultStamper, type Stamper } from './grinder.js'
 
 export * from '@msgboard/core'
@@ -300,6 +308,9 @@ export class MsgBoardClient {
     return this.request<Content, [object]>({ method: 'msgboard_content', params: [toWireFilter(filter)] })
   }
 
+  /** The provider as a plain (method, params) call, for the page walker. */
+  private readonly rpcCall: RpcCall = (method, params) => this.request<unknown, unknown[]>({ method, params })
+
   /**
    * Fetches one page of messages, in ascending hash order.
    * @param request the filter, the page size (`limit`), and `after`: the previous page's `next`
@@ -322,14 +333,12 @@ export class MsgBoardClient {
   async contentAll(filter: Omit<ContentFilter, 'limit'> & { pageSize?: number } = {}) {
     const { pageSize = CONTENT_PAGE_SIZE, ...rest } = filter
     const all: Content = {}
-    let after: Hex | null = null
-    do {
-      const page: ContentPage = await this.contentPage({ ...rest, limit: pageSize, after })
+    const request = toWireFilter({ ...rest, limit: pageSize })
+    for await (const page of keysetPages<ContentPage>(this.rpcCall, 'msgboard_contentPage', request)) {
       for (const [category, messages] of Object.entries(page.content)) {
         ;(all[category as Hex] ??= []).push(...messages)
       }
-      after = page.next
-    } while (after)
+    }
     return all
   }
 
