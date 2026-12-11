@@ -62,7 +62,7 @@ A node must run the `msgboard_` module to serve these methods. Ordinary public R
 
 | Provider | RPC | Chains | Node code |
 |---|---|---|---|
-| [valve.city](https://valve.city) | `https://one.valve.city/rpc/<key>/evm/<chainId>` | 1, 369, 943 | [valve-tech/reth](https://github.com/valve-tech/reth) |
+| [valve.city](https://valve.city) | `https://one.valve.city/rpc/<key>/evm/<chainId>` | 1, 369, 943, 11155111 (Sepolia) | [valve-tech/reth](https://github.com/valve-tech/reth) |
 
 The endpoints are **keyed** — the API key sits in the path, and `vk_demo` is a public, rate-limited demo key for trying things out (for example `https://one.valve.city/rpc/vk_demo/evm/369`). The list is small for now; other node teams (PulseChain, g4mm4) are working toward serving the module. The live support matrix is the **Join the Network** section on https://msgboard.xyz.
 
