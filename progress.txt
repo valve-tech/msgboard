@@ -2,6 +2,24 @@
 
 Updated: 2026-12-11
 
+## RANDOM INDEXER READ-ONLY API (2026-12-11, PR #121, deployed)
+
+- Owner decision 12-11: keep /sql public on evm-943-entropy.msgboard.xyz (outside users of @ponder/client may
+  rely on it). Contained instead: Caddy now routes the host to random-indexer-943-api (`ponder serve`), which
+  connects as role entropy_ro. The indexer keeps the superuser, because it creates tables.
+- entropy_ro: SELECT on the live schema only; statement_timeout 5s, default_transaction_read_only on,
+  max_parallel_workers_per_gather 0, CONNECTION LIMIT 32 (ponder serve opens 28 readonly + 2 internal + listen).
+  TEMP on the entropy database and CREATE on public are revoked from PUBLIC (only the superuser uses entropy).
+- Live tests 12-11: /sql allowed query 200 (0.3-1 s); SET, RESET, set_config, pg_sleep, INSERT, and system
+  tables refused by the Ponder guard; GraphQL 200. As entropy_ro inside a READ WRITE transaction: update, temp
+  table, create in public, create in the schema all "permission denied"; pg_sleep(10) cancelled at 5 s.
+- Known limit: Ponder retries a timed-out /sql query for about 114 s, so one bad request costs a string of
+  5 s attempts (now 1 backend each, not 3). Indexer and API 0 restarts; indexer head advancing.
+- Runbook msgboard-ansible deploy-random-indexer-api.yml (a6bb3a6 .. c225f6f) is rerunnable. Password item
+  "entropy read-only role" in the valve vault (created with the desktop session: the service account is
+  read-only there). After a reindex the schema name changes: rerun the runbook so the grants follow.
+- Closed 12-11: the 943 cast-watcher cast 1,962 times since its 12-07 restart, 0 restarts, ~1% failed casts.
+
 ## PULL REQUEST #82 LEFTOVERS PORTED (2026-12-10, PR #118, released v0.5.1, deployed)
 
 - #82 was closed as superseded on 12-07, but master lacked parts of it. #118 ports them onto the 0.4.2 API:
@@ -55,7 +73,6 @@ Updated: 2026-12-11
   deploy-games-indexer `-e reindex=true` forces a fresh ponder schema (183ed4e).
 
 Open from this round:
-- [ ] Watch: 943 cast-watcher casts after the 12-07 23:15 restart (no rounds opened yet to prove it).
 - [ ] DiceScreen open path signs with a demo house key; the live HouseChannel rejects it.
 - [ ] Before any 369 HouseChannel deploy: deploy-house.ts with the forge build; check for MCOPY.
 - [ ] Petition settled counts: VITE_PETITION_INDEXER_URL + PETITION_ADDR_{943,369} not set (both chains).
@@ -122,8 +139,6 @@ chain. Our own server certs are not eMudhra (GTS, Let's Encrypt, Cloudflare orig
 - hasura moved v2.42.0 -> v2.51.3; catalog dump at /root/hdb_catalog-pre-v2.51.3-*.sql on the box.
 - random-indexer-943 is now vendored in deploy/random-indexer (was a box-only snapshot).
 - Bridge-sponsor node pin 993349b pushed to hexpay-day/pulsechain-bridge-sponsor-dapp master.
-- [ ] random-indexer-943 serves ponder's /sql/* publicly (evm-943-entropy.msgboard.xyz/sql/db -> 400)
-      and connects to Postgres as a superuser. Block /sql at Caddy or give it a read-only role.
       Also flagged (vendored code, pre-existing): duplicate-key inserts can halt indexing
       (utils.ts, add onConflictDoNothing); random.ts decodes ink() without checking tx.to.
 - [ ] Check valve-prod and the RPC fleet the same way (Node/Go/ca-certificates versions).
