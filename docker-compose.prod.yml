@@ -235,6 +235,27 @@ services:
       PONDER_SCHEMA: ${ENTROPY_943_SCHEMA:?ENTROPY_943_SCHEMA must be set (entropy_943_<n>)}
       PONDER_TELEMETRY_DISABLED: 'true'
 
+  # random-indexer-943-api: the public read path for the same schema. `ponder serve` only reads, and
+  # it connects as the entropy_ro role (SELECT only, read-only session, 5 s statement timeout) instead
+  # of the superuser. The indexer above keeps the superuser DATABASE_URL, because it creates tables.
+  # Caddy routes evm-943-entropy.msgboard.xyz here, including /sql and /graphql.
+  # statement_timeout is set in the URL: node-postgres sends the pool's own 30 s value as a startup
+  # parameter, which would override an ALTER ROLE default. The value is milliseconds (5000), not 5s.
+  random-indexer-943-api:
+    container_name: random-indexer-943-api
+    build:
+      context: ./deploy/random-indexer
+    depends_on:
+      - msgboard-postgres
+    restart: unless-stopped
+    networks:
+      - msgboard
+    command: ['sh', '-c', 'npx ponder serve --hostname 0.0.0.0 --port 42069 --schema "$$PONDER_SCHEMA"']
+    environment:
+      DATABASE_URL: postgres://entropy_ro:${ENTROPY_RO_PASSWORD:?ENTROPY_RO_PASSWORD unset - run docker compose through msgboard-compose}@msgboard-postgres:5432/entropy?statement_timeout=5000
+      PONDER_SCHEMA: ${ENTROPY_943_SCHEMA:?ENTROPY_943_SCHEMA must be set (entropy_943_<n>)}
+      PONDER_TELEMETRY_DISABLED: 'true'
+
   # games-indexer-943: the gibsfinance/random games ponder indexer (CoinFlip + Raffle + FlipBook on
   # BOTH 943 and 369, HouseChannel on 943), served
   # at games-943.msgboard.xyz (Caddy proxies to :42069 over the docker network). Mirrors
