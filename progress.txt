@@ -2,6 +2,13 @@
 
 Updated: 2026-12-13
 
+## LANDING ECOSYSTEM: PROVEX CARD (2026-12-14, PR #125, not merged or deployed)
+- Sixth Ecosystem card for ProveX (app.provex.com), whose sponsored onramps run over the board. Checked
+  in a browser at 1200 and 375 pixels. Deploy after merge like PR #123.
+- Cosign check, same day: no signer is down. The bot signs with 2 of its 3 keys by design (threshold 2);
+  the archive shows both posting hourly.
+- The interface suite has 54 failing tests on master (13 files); not investigated.
+
 ## LANDING GAS + PETITIONS FIXES (2026-12-13, PR #123, deployed)
 
 - Gas tab inherited the site-wide 369 default (no faucet) and showed "Faucet unavailable" on a first
