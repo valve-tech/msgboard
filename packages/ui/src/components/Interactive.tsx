@@ -11,7 +11,7 @@ import {
   selectRpcValid,
   selectFaucetIsActive,
 } from '../stores/chain'
-import type { ChainOption } from '../lib/rpc'
+import { rpcs, type ChainOption } from '../lib/rpc'
 import { useTerminalStore, Log, selectMessageList } from '../stores/terminal'
 import { useAccount } from '../hooks/useAccount'
 import { getScope, load, save, collectLabels } from '../lib/persist'
@@ -206,6 +206,16 @@ export function Interactive({ workerFactory }: Props) {
     const scope = scopeFromStore()
     save(scope, 'interactive', { text } satisfies InteractiveState)
   }, [text])
+
+  // The site-wide default (and many saved picks) is 369, which has no faucet. The Gas tab only works on a
+  // faucet chain, so move a preset with no faucet onto the first faucet chain. A custom RPC counts as active.
+  // Declared after the save effect on purpose: switching first would save this chain's text into the new
+  // chain's scope and wipe the recipient saved there.
+  useEffect(() => {
+    if (faucetIsActive) return
+    const faucetOption = [...rpcs].find(([, config]) => config.gasSponsor)?.[0]
+    if (faucetOption) useChainStore.getState().setChainOption(faucetOption)
+  }, [faucetIsActive])
 
   const tree = useMemo(
     () =>

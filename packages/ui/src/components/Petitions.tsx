@@ -56,8 +56,10 @@ const ADDR_ENV: Record<number, string | undefined> = {
   369: import.meta.env.VITE_PETITION_ADDR_369,
   943: import.meta.env.VITE_PETITION_ADDR_943,
 }
-const petitionAddressFor = (chainId: number): Hex | null =>
-  (ADDR_ENV[chainId] as Hex | undefined) ?? deployments[chainId]?.address ?? null
+// `||`, not `??`: the Dockerfile's `ENV VITE_PETITION_ADDR_943=$ARG` sets "" when no arg is passed, and
+// `??` kept that "" — signing read as "not deployed" on 943 and 369 while both verifiers were live.
+export const petitionAddressFor = (chainId: number): Hex | null =>
+  ((ADDR_ENV[chainId] || deployments[chainId]?.address) as Hex | undefined) ?? null
 
 export function Petitions({ workerFactory }: { workerFactory?: () => Worker }) {
   const transportUrl = useChainStore((s) => selectTransportUrl(s))

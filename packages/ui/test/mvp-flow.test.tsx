@@ -140,7 +140,7 @@ describe('MVP vertical slice (Interactive flow)', () => {
     await waitFor(() => expect(lastWorker!.terminated).toBe(true))
   })
 
-  it('shows a clear empty state when the faucet is inactive (no freeform messaging)', async () => {
+  it('moves a chain with no faucet (the 369 default) onto the faucet chain', async () => {
     const { Interactive } = await import('../src/components/Interactive')
     const { useChainStore } = await import('../src/stores/chain')
 
@@ -150,9 +150,9 @@ describe('MVP vertical slice (Interactive flow)', () => {
 
     render(<Interactive workerFactory={() => new FakeWorker() as unknown as Worker} />)
 
-    expect(await screen.findByText(/faucet unavailable on this chain/i)).toBeTruthy()
-    expect(screen.queryByPlaceholderText(/0x… recipient/i)).toBeNull()
-    expect(screen.queryByPlaceholderText(/any text can go here/i)).toBeNull()
+    await waitFor(() => expect(useChainStore.getState().chainOption).toBe('pulsechainV4'))
+    expect(await screen.findByPlaceholderText(/0x… recipient/i)).toBeTruthy()
+    expect(screen.queryByText(/faucet unavailable on this chain/i)).toBeNull()
   })
 
   it('does NOT call doPoW on the main thread — the grind goes through the worker module', async () => {
