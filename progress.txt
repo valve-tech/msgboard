@@ -1,6 +1,16 @@
 # MsgBoard — Progress
 
-Updated: 2026-12-11
+Updated: 2026-12-13
+
+## LANDING GAS + PETITIONS FIXES (2026-12-13, PR #123, deployed)
+
+- Gas tab inherited the site-wide 369 default (no faucet) and showed "Faucet unavailable" on a first
+  visit. It now moves a preset with no faucet onto 943 (after its save step, so the saved recipient survives).
+- Petitions tab said "no verifier deployed" on 943 and 369 though both are live: the Dockerfile's
+  build-arg-to-variable line bakes "" when no arg is passed, and `??` kept it. Now `||`. Any new VITE_*
+  read behind a Dockerfile variable must treat "" as unset.
+- Live check 12-13 (fresh browser): Gas opens on PulseChain V4 with the form; Petitions on 943 shows
+  Connect wallet. Not tested: an actual landing-page signature (needs a wallet).
 
 ## RANDOM INDEXER READ-ONLY API (2026-12-11, PR #121, deployed)
 
