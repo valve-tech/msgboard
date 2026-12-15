@@ -1,13 +1,14 @@
 # MsgBoard — Progress
 
-Updated: 2026-12-13
+Updated: 2026-12-15
 
-## LANDING ECOSYSTEM: PROVEX CARD (2026-12-14, PR #125, not merged or deployed)
-- Sixth Ecosystem card for ProveX (app.provex.com), whose sponsored onramps run over the board. Checked
-  in a browser at 1200 and 375 pixels. Deploy after merge like PR #123.
+## LANDING ECOSYSTEM: PROVEX CARD (2026-12-14, PR #125, deployed 12-14)
+- Sixth Ecosystem card for ProveX (app.provex.com). Live check 12-14: card renders, link correct, 0 console
+  errors. Owner decision 12-15: the claim that its sponsored onramps run over the board stands as written
+  (the owner's word; not checked against ProveX traffic).
 - Cosign check, same day: no signer is down. The bot signs with 2 of its 3 keys by design (threshold 2);
   the archive shows both posting hourly.
-- The interface suite has 54 failing tests on master (13 files); not investigated.
+- The "54 failing interface tests" were Node 26 hiding jsdom's localStorage; on Node 24 (.nvmrc) 174/174 pass.
 
 ## LANDING GAS + PETITIONS FIXES (2026-12-13, PR #123, deployed)
 
