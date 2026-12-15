@@ -59,9 +59,18 @@ const products: Product[] = [
     cta: 'Open Petitions',
     external: true,
   },
+  {
+    title: 'ProveX',
+    description:
+      'Buy USDC on PulseChain with Venmo or Revolut, peer to peer, built on Peer. Its sponsored onramps run over the board.',
+    icon: 'mdi:bank-transfer-in',
+    href: 'https://app.provex.com',
+    cta: 'Open ProveX',
+    external: true,
+  },
 ]
 
-/** A grid of things built on the board: three live apps (Cosign, the archive, Games) + one ZK pattern. */
+/** A grid of things built on the board: five live apps and one ZK pattern. */
 export function Ecosystem() {
   return (
     <div className="flex flex-col gap-4 text-center py-16 px-4">
