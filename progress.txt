@@ -2,7 +2,7 @@
 
 Updated: 2026-12-18
 
-## MCP SERVER AND ARCHIVE CLIENT (2026-12-18, in progress, branch feat/mcp)
+## MCP SERVER AND ARCHIVE CLIENT (2026-12-18, PRs #127, #128, #129, released and deployed)
 
 - Goal: an MCP docs page and a home page section. msgboard.xyz has no llms.txt (the path serves the home page).
   Cosign alone has llms.txt and 4 skills (skills/cosign).
@@ -15,12 +15,12 @@ Updated: 2026-12-18
   stated limit and not a full fix: text search never finds a message with a line break or a tab.
 - Measured 12-18: the WebAssembly engine does about 8,900 hashes per second on the owner's Mac, so a short post
   takes about 20 s on average. The server does it in a worker thread, and refuses more than 2 million hashes.
-- @msgboard/mcp 0.1.0 is on npm (owner's manual first publish, 12-18). history 0.5.1 goes out with tag v0.5.2.
+- @msgboard/mcp 0.1.0 is on npm (owner's manual first publish, 12-18). history 0.5.1 went out with tag v0.5.2.
+  Checked 12-18: a clean install from npm loads 10 tools, and all four boards and archives answer.
 - [ ] Owner: add the trusted publisher for @msgboard/mcp on npmjs.com, or its next release fails.
-- Pages (branch feat/mcp-docs): home page section "Agents", #/docs/mcp, /llms.txt, skills/msgboard/use-msgboard.md.
+- Pages (live 12-18, no console errors): home page section "Agents", #/docs/mcp, /llms.txt, skills/msgboard/use-msgboard.md.
   AgentDemo.tsx is the visual: a chat beside a cork board that changes with each request. The docs page text is
   packages/mcp/README.md: after a change to it, run `npm run gen:docs -w packages/sdk`.
-- [ ] Deploy the pages AFTER history 0.5.1 is on npm, or the install command on them fails.
 - [ ] Optional: archive text with line breaks (tryDecodeText in history/src/archive.ts returns null for them).
   Needs a relayer deploy and a backfill of old rows.
 - Not tested: fallback between endpoints against a real failure; a node without msgboard_contentPage.
