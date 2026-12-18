@@ -63,6 +63,11 @@ describe('hash-router route coverage (parity with the Svelte App.svelte)', () =>
     expect(await screen.findByRole('heading', { name: 'JSON-RPC methods' })).toBeTruthy()
   })
 
+  it('#/docs/mcp → McpDocs renders the MCP server README', async () => {
+    await renderAt('#/docs/mcp')
+    expect(await screen.findByRole('heading', { name: '@msgboard/mcp' })).toBeTruthy()
+  })
+
   it('#/examples → Examples renders the example cards', async () => {
     await renderAt('#/examples')
     expect(await screen.findByText('Examples')).toBeTruthy()

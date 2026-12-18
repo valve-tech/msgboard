@@ -4,6 +4,7 @@ import { initThemeOSListener } from './stores/theme'
 import { useRoute } from './router'
 import { Home } from './pages/Home'
 import { DocsPortal } from './pages/DocsPortal'
+import { McpDocs } from './pages/McpDocs'
 import { Examples } from './pages/Examples'
 import { Games } from './pages/Games'
 import { RedirectToHome } from './pages/RedirectToHome'
@@ -19,7 +20,7 @@ import { RedirectToHome } from './pages/RedirectToHome'
  *
  * The route is `location.hash` (the Task-3 ported hash router, NOT react-router). Every
  * `#/route` the Svelte `App.svelte` served resolves to the same page here:
- *   `#/` → Home · `#/docs` → DocsPortal · `#/examples` → Examples · `#/games` → Games ·
+ *   `#/` → Home · `#/docs` → DocsPortal · `#/docs/mcp` → McpDocs · `#/examples` → Examples · `#/games` → Games ·
  *   anything else → RedirectToHome (→ `#/`).
  */
 export function App() {
@@ -40,6 +41,8 @@ export function App() {
         <Home />
       ) : id === '/docs' ? (
         <DocsPortal />
+      ) : id === '/docs/mcp' ? (
+        <McpDocs />
       ) : id === '/examples' ? (
         <Examples />
       ) : id === '/games' ? (
