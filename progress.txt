@@ -2,21 +2,27 @@
 
 Updated: 2026-12-18
 
-## ARCHIVE CLIENT, THEN MCP (2026-12-18, in progress)
+## MCP SERVER AND ARCHIVE CLIENT (2026-12-18, in progress, branch feat/mcp)
 
-- Owner wants an MCP docs page and a home page section. No MCP server exists, and msgboard.xyz/llms.txt serves
-  the home page. Cosign alone has llms.txt (live) and 4 skills (skills/cosign).
-- Owner decision 12-18: archive reads sit ABOVE the SDK, because history depends on the SDK. The SDK knows nodes
-  only. So @msgboard/history/client has createArchiveClient({ url }): the same query() as createArchive, over
-  the public GraphQL archive. Entry points (MCP, sites, bots) each plug in only the pieces they want.
-- ArchiveQuery.category now also takes a list. The landing Cosign tab reads through the client.
-  deploy-msgboard-ui.yml now also ships packages/history.
-- [ ] Publish @msgboard/history with ./client (bump from 0.5.0). Can go out with the MCP package.
-- [ ] MCP server, proposed and NOT yet approved: local npm package @msgboard/mcp,
-  registerMsgboardTools(server, { board, archive? }); archive tools only when given an archive. Mark message
-  text as untrusted data, and hold no wallet keys. npm needs one manual first publish for a new package.
-- [ ] Then llms.txt, a msgboard skill, the #/docs/mcp page, and the home page section.
-- Known gap: the client does not speak to a self-hosted archiveServer (/messages).
+- Goal: an MCP docs page and a home page section. msgboard.xyz has no llms.txt (the path serves the home page).
+  Cosign alone has llms.txt and 4 skills (skills/cosign).
+- Owner decisions 12-18: archive reads sit ABOVE the SDK, in @msgboard/history/client. The MCP server supports
+  many boards, chains, and endpoints. valve.city is the default. Listeners are optional.
+- PR #127 (archive client, landing Cosign tab reads through it) merged 12-18.
+- Built: packages/mcp, @msgboard/mcp 0.1.0. 10 tools + 3 listener tools, no wallet. Settings are environment
+  variables or a JSON file. With none: valve.city boards 1, 369, 943, 11155111 with the public archive.
+- /code-review 12-18: 12 findings, all valid and all fixed, each with a test or a live check. The one with a
+  stated limit and not a full fix: text search never finds a message with a line break or a tab.
+- Measured 12-18: the WebAssembly engine does about 8,900 hashes per second on the owner's Mac, so a short post
+  takes about 20 s on average. The server does it in a worker thread, and refuses more than 2 million hashes.
+- [ ] Publish @msgboard/history 0.5.1 and @msgboard/mcp 0.1.0. A new package needs ONE manual first publish from
+  the owner's npm login, and then a trusted publisher record on npmjs.com.
+- [ ] Then llms.txt, a msgboard skill, the #/docs/mcp page, and the home page section. They wait for npm.
+- [ ] Optional: archive text with line breaks (tryDecodeText in history/src/archive.ts returns null for them).
+  Needs a relayer deploy and a backfill of old rows.
+- Not tested: fallback between endpoints against a real failure; a node without msgboard_contentPage.
+- Left out: cosign and petition tools, archive statistics, MCP resources. The client does not speak to a
+  self-hosted archiveServer (/messages).
 
 ## LANDING ECOSYSTEM: PROVEX CARD (2026-12-14, PR #125, deployed 12-14)
 - Sixth Ecosystem card for ProveX (app.provex.com). Live check 12-14: card renders, link correct, 0 console

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { createArchiveClient, PUBLIC_ARCHIVE_URL } from '../src/client.js'
 
 const HEX = `0x${'ab'.repeat(32)}`
@@ -60,6 +60,22 @@ describe('createArchiveClient', () => {
     expect(calls[0]!.variables.where).toEqual({ _and: [{ category: { _in: [HEX, HEX] } }] })
   })
 
+  it('matches uppercase hex, and treats wildcards in a text search as text', async () => {
+    const { calls, fetchImpl } = serving({ data: { message_archive: [] } })
+    const upper = `0x${'AB'.repeat(32)}`
+    await createArchiveClient({ fetchImpl }).query({ hash: upper, category: upper, contains: '50%_\\' })
+    expect(calls[0]!.variables.where).toEqual({
+      _and: [{ hash: { _eq: HEX } }, { category: { _in: [HEX] } }, { data_text: { _ilike: '%50\\%\\_\\\\%' } }],
+    })
+  })
+
+  it('gives up on an archive that never answers', async () => {
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(AbortSignal.abort(new Error('too slow')))
+    const fetchImpl = (async (_: string, { signal }: RequestInit) => signal!.throwIfAborted()) as unknown as typeof fetch
+    await expect(createArchiveClient({ fetchImpl }).query({})).rejects.toThrow(/too slow/)
+    timeout.mockRestore()
+  })
+
   it('bounds the page the same way Postgres does', async () => {
     const { calls, fetchImpl } = serving({ data: { message_archive: [] } })
     const archive = createArchiveClient({ fetchImpl })
@@ -69,6 +85,16 @@ describe('createArchiveClient', () => {
       { limit: 100, offset: 0 },
       { limit: 1000, offset: 0 },
     ])
+  })
+
+  it('finds one message by hash, and counts matches without a page', async () => {
+    const byHash = serving({ data: { message_archive: [row] } })
+    await createArchiveClient({ fetchImpl: byHash.fetchImpl }).query({ hash: '0x1', chainId: 369 })
+    expect(byHash.calls[0]!.variables.where).toEqual({ _and: [{ hash: { _eq: '0x1' } }, { chain_id: { _eq: 369 } }] })
+
+    const counted = serving({ data: { message_archive_aggregate: { aggregate: { count: 0 } } } })
+    expect(await createArchiveClient({ fetchImpl: counted.fetchImpl }).count({ chainId: 369, limit: 5 })).toBe(0)
+    expect(counted.calls[0]!.variables).toEqual({ where: { _and: [{ chain_id: { _eq: 369 } }] } })
   })
 
   it('throws on an HTTP error, a GraphQL error, and an answer without rows', async () => {

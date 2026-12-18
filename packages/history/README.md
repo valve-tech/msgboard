@@ -64,12 +64,13 @@ const archive = createArchiveClient() // the public archive behind msgboard.xyz;
 const recent = await archive.query({ chainId: 369, category: 'lorem', limit: 20 })
 ```
 
-The filters and rows are the same as above, and code that takes an `ArchiveReader` accepts either one.
+`archive.count(filter)` returns the number of matches. The filters and rows are the same as above, and code that takes an `ArchiveReader` accepts either one.
 It runs in browsers and Node, needs no key, and speaks GraphQL to a `message_archive` endpoint. It does
 not speak to `archiveServer`'s `/messages`.
 
 Archived rows carry no nonce, so you cannot recheck their proof of work. Trust the answer as far as you
 trust the server that gives it. `contains` scans message text, so pass a `chainId` and a `since` with it.
+It never finds a message that has a line break or a tab, because the archive stores no text for one.
 
 ## Serving history over HTTP
 

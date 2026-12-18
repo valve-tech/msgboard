@@ -26,6 +26,10 @@ jobs:
       - run: (cd packages/sdk && npx vitest run src/openrpc.test.ts src/render-reference.test.ts)
       # @msgboard/history archive + query-server tests (deterministic, no DB needed)
       - run: npm run test --workspace @msgboard/history
+      # @msgboard/mcp tools, behind a real MCP client and fake boards (no network)
+      - run: npm run build --workspace @msgboard/mcp
+      - run: npm run typecheck --workspace @msgboard/mcp
+      - run: npm run test --workspace @msgboard/mcp
 
   foundry:
     runs-on: ubuntu-latest

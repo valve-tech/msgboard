@@ -71,6 +71,7 @@ jobs:
       - run: npm run build --workspace @msgboard/history
       - run: (cd packages/hardhat && npx tsc)
       - run: npm run build --workspace @msgboard/relayer
+      - run: npm run build --workspace @msgboard/mcp
 
       # No NODE_AUTH_TOKEN: authentication is OpenID Connect. Provenance is automatic.
       - name: Publish public @msgboard/* (idempotent)
@@ -79,7 +80,7 @@ jobs:
           # runtime), cosign before history (history depends on it), history before relayer. pow-grinder
           # rebuilds its WASM from source via its own prepublishOnly hook (the Rust toolchain is installed
           # above), so its published binary is built in CI — no --ignore-scripts.
-          for entry in "@msgboard/core:packages/core" "@msgboard/pow-grinder:packages/pow-grinder" "@msgboard/sdk:packages/sdk" "@msgboard/cosign:packages/cosign" "@msgboard/petition:packages/petition" "@msgboard/history:packages/history" "@msgboard/hardhat:packages/hardhat" "@msgboard/relayer:packages/relayer"; do
+          for entry in "@msgboard/core:packages/core" "@msgboard/pow-grinder:packages/pow-grinder" "@msgboard/sdk:packages/sdk" "@msgboard/cosign:packages/cosign" "@msgboard/petition:packages/petition" "@msgboard/history:packages/history" "@msgboard/hardhat:packages/hardhat" "@msgboard/relayer:packages/relayer" "@msgboard/mcp:packages/mcp"; do
             pkg="${entry%%:*}"
             dir="${entry##*:}"
             ver=$(node -p "require('./$dir/package.json').version")
