@@ -102,9 +102,10 @@ describe('cosign-feed — reading the archive', () => {
     const shares = await readArchiveShares({ chainId: CHAIN_ID, categories, fetchImpl: impl })
 
     expect(calls).toHaveLength(1)
-    const sent = calls[0]!.body as { variables: { chainId: number; categories: Hex[]; limit: number } }
-    expect(sent.variables.chainId).toBe(CHAIN_ID)
-    expect(sent.variables.categories).toEqual(categories)
+    const sent = calls[0]!.body as { variables: { where: unknown; limit: number } }
+    expect(sent.variables.where).toEqual({
+      _and: [{ chain_id: { _eq: CHAIN_ID } }, { category: { _in: categories } }],
+    })
     expect(shares).toHaveLength(1)
     expect(shares[0]!.record.signer).toBe(ownerA.address)
     expect(shares[0]!.blockNumber).toBe(25_331_298)

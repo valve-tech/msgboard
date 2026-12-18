@@ -1,5 +1,6 @@
 import { type Hex, hexToString } from 'viem'
 import type { RPCMessage } from '@msgboard/sdk'
+import { pageBounds } from './page-bounds.js'
 
 /** The minimal `pg`-compatible surface this package needs — a `Pool` or `Client` satisfies it. */
 export type Queryable = {
@@ -19,8 +20,8 @@ export type ArchiveOptions = {
 /** Filters for querying the historical archive. */
 export type ArchiveQuery = {
   chainId?: number
-  /** A bytes32 hex category or its decoded text. */
-  category?: string
+  /** A bytes32 hex category or its decoded text. A list matches any of them. */
+  category?: string | string[]
   since?: Date
   until?: Date
   /** Substring match on the decoded message data (the `data_text` column). */
@@ -42,16 +43,20 @@ export type ArchivedMessage = {
   first_seen_at: string
 }
 
+/** The read half: what both the Postgres archive and the HTTP client provide. */
+export type ArchiveReader = {
+  /** Returns matching rows, newest first, bounded to at most 1000. */
+  query(filter: ArchiveQuery): Promise<ArchivedMessage[]>
+}
+
 /** The archive's read/write surface. */
-export type Archive = {
+export type Archive = ArchiveReader & {
   /** Creates the table and indexes. Call once at startup. */
   migrate(): Promise<void>
   /** Records a message seen on `chainId`. Idempotent on `(hash, chain_id)`. */
   record(message: RPCMessage, chainId: number): Promise<void>
   /** Deletes rows older than the retention window. */
   prune(): Promise<void>
-  /** Returns matching rows, newest first, bounded to at most 1000. */
-  query(filter: ArchiveQuery): Promise<ArchivedMessage[]>
 }
 
 /** Decodes a hex blob to text, stripping null padding and returning null if not printable. */
@@ -151,14 +156,15 @@ export const createArchive = (options: ArchiveOptions): Archive => {
       clauses.push(clause.replace(/\$\?/g, `$${params.length}`))
     }
     if (filter.chainId !== undefined) add('chain_id = $?', filter.chainId)
-    if (filter.category !== undefined) add('(category = $? OR category_text = $?)', filter.category)
+    if (filter.category !== undefined) {
+      add('(category = ANY($?::text[]) OR category_text = ANY($?::text[]))', [filter.category].flat())
+    }
     if (filter.since) add('first_seen_at >= $?', filter.since.toISOString())
     if (filter.until) add('first_seen_at <= $?', filter.until.toISOString())
     if (filter.contains) add('data_text ILIKE $?', `%${filter.contains}%`)
     const where = clauses.length > 0 ? `WHERE ${clauses.join(' AND ')}` : ''
     // limit/offset are interpolated, so coerce to bounded integers (never user SQL).
-    const limit = Math.min(Math.max(Number.parseInt(String(filter.limit ?? 100), 10) || 100, 1), 1000)
-    const offset = Math.max(Number.parseInt(String(filter.offset ?? 0), 10) || 0, 0)
+    const { limit, offset } = pageBounds(filter)
     const { rows } = await pool.query(
       `SELECT hash, chain_id, category, category_text, data, data_text, block_number, block_hash, first_seen_at FROM message_archive ${where} ORDER BY first_seen_at DESC LIMIT ${limit} OFFSET ${offset}`,
       params,
