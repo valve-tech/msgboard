@@ -1,6 +1,6 @@
 {
   "name": "@msgboard/history",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Historical archive for the msgboard board: durable storage and an HTTP query API",
   "repository": "github:valve-tech/msgboard",
   "author": "MsgBoard",

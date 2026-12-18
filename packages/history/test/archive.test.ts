@@ -98,6 +98,23 @@ describe('createArchive', () => {
     expect(pool.calls[0].params).toEqual([943, ['0xab', 'lorem']])
   })
 
+  it('query matches uppercase hex, and treats wildcards in a text search as text', async () => {
+    const pool = fakePool([[]])
+    const upper = `0x${'AB'.repeat(32)}`
+    await createArchive({ pool, retention: { days: 365 } }).query({ hash: upper, category: upper, contains: '50%' })
+    expect(pool.calls[0].params).toEqual([upper.toLowerCase(), [upper.toLowerCase()], '%50\\%%'])
+  })
+
+  it('count applies the same filters and no page', async () => {
+    const pool = fakePool([[{ count: 7 }]])
+    const archive = createArchive({ pool, retention: { days: 365 } })
+    expect(await archive.count({ hash: '0x1', chainId: 943, limit: 1 })).toBe(7)
+    expect(pool.calls[0].text).toBe(
+      'SELECT count(*)::int AS count FROM message_archive WHERE hash = $1 AND chain_id = $2',
+    )
+    expect(pool.calls[0].params).toEqual(['0x1', 943])
+  })
+
   it('query clamps an out-of-range limit to the 1000 ceiling', async () => {
     const pool = fakePool([[]])
     const archive = createArchive({ pool, retention: { days: 365 } })

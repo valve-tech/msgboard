@@ -1,5 +1,6 @@
 import { type Hex, hexToString } from 'viem'
 import type { RPCMessage } from '@msgboard/sdk'
+import { containsPattern, splitCategories } from './filters.js'
 import { pageBounds } from './page-bounds.js'
 
 /** The minimal `pg`-compatible surface this package needs — a `Pool` or `Client` satisfies it. */
@@ -19,12 +20,17 @@ export type ArchiveOptions = {
 
 /** Filters for querying the historical archive. */
 export type ArchiveQuery = {
+  /** One message, by its hash. */
+  hash?: string
   chainId?: number
   /** A bytes32 hex category or its decoded text. A list matches any of them. */
   category?: string | string[]
   since?: Date
   until?: Date
-  /** Substring match on the decoded message data (the `data_text` column). */
+  /**
+   * Substring match on the decoded message data (the `data_text` column). That column is empty for a
+   * message with a line break or a tab, so this never finds one.
+   */
   contains?: string
   limit?: number
   offset?: number
@@ -49,6 +55,12 @@ export type ArchiveReader = {
   query(filter: ArchiveQuery): Promise<ArchivedMessage[]>
 }
 
+/** Counts without reading rows. Separate from {@link ArchiveReader}, so a reader need not provide it. */
+export type ArchiveCounter = {
+  /** Counts every matching row. Ignores `limit` and `offset`. */
+  count(filter: ArchiveQuery): Promise<number>
+}
+
 /** The archive's read/write surface. */
 export type Archive = ArchiveReader & {
   /** Creates the table and indexes. Call once at startup. */
@@ -57,6 +69,26 @@ export type Archive = ArchiveReader & {
   record(message: RPCMessage, chainId: number): Promise<void>
   /** Deletes rows older than the retention window. */
   prune(): Promise<void>
+}
+
+/** Builds the WHERE clause and its parameters. Every value is a parameter, never interpolated. */
+const toWhere = (filter: ArchiveQuery): { where: string; params: unknown[] } => {
+  const clauses: string[] = []
+  const params: unknown[] = []
+  const add = (clause: string, value: unknown): void => {
+    params.push(value)
+    clauses.push(clause.replace(/\$\?/g, `$${params.length}`))
+  }
+  if (filter.hash !== undefined) add('hash = $?', filter.hash.toLowerCase())
+  if (filter.chainId !== undefined) add('chain_id = $?', filter.chainId)
+  if (filter.category !== undefined) {
+    const { hex, text } = splitCategories(filter.category)
+    add('(category = ANY($?::text[]) OR category_text = ANY($?::text[]))', [...hex, ...text])
+  }
+  if (filter.since) add('first_seen_at >= $?', filter.since.toISOString())
+  if (filter.until) add('first_seen_at <= $?', filter.until.toISOString())
+  if (filter.contains) add('data_text ILIKE $?', containsPattern(filter.contains))
+  return { where: clauses.length > 0 ? `WHERE ${clauses.join(' AND ')}` : '', params }
 }
 
 /** Decodes a hex blob to text, stripping null padding and returning null if not printable. */
@@ -81,7 +113,7 @@ const tryDecodeText = (hex: Hex): string | null => {
  * (which adapts it to the relayer's sink interface) and `archiveServer` (which
  * exposes `query` over HTTP).
  */
-export const createArchive = (options: ArchiveOptions): Archive => {
+export const createArchive = (options: ArchiveOptions): Archive & ArchiveCounter => {
   const { pool } = options
   const retentionDays = options.retention.days
 
@@ -149,20 +181,7 @@ export const createArchive = (options: ArchiveOptions): Archive => {
   }
 
   const query = async (filter: ArchiveQuery): Promise<ArchivedMessage[]> => {
-    const clauses: string[] = []
-    const params: unknown[] = []
-    const add = (clause: string, value: unknown): void => {
-      params.push(value)
-      clauses.push(clause.replace(/\$\?/g, `$${params.length}`))
-    }
-    if (filter.chainId !== undefined) add('chain_id = $?', filter.chainId)
-    if (filter.category !== undefined) {
-      add('(category = ANY($?::text[]) OR category_text = ANY($?::text[]))', [filter.category].flat())
-    }
-    if (filter.since) add('first_seen_at >= $?', filter.since.toISOString())
-    if (filter.until) add('first_seen_at <= $?', filter.until.toISOString())
-    if (filter.contains) add('data_text ILIKE $?', `%${filter.contains}%`)
-    const where = clauses.length > 0 ? `WHERE ${clauses.join(' AND ')}` : ''
+    const { where, params } = toWhere(filter)
     // limit/offset are interpolated, so coerce to bounded integers (never user SQL).
     const { limit, offset } = pageBounds(filter)
     const { rows } = await pool.query(
@@ -172,5 +191,11 @@ export const createArchive = (options: ArchiveOptions): Archive => {
     return rows as ArchivedMessage[]
   }
 
-  return { migrate, record, prune, query }
+  const count = async (filter: ArchiveQuery): Promise<number> => {
+    const { where, params } = toWhere(filter)
+    const { rows } = await pool.query(`SELECT count(*)::int AS count FROM message_archive ${where}`, params)
+    return (rows[0] as { count: number }).count
+  }
+
+  return { migrate, record, prune, query, count }
 }

@@ -1,6 +1,7 @@
 export { createArchive } from './archive.js'
 export type {
   Archive,
+  ArchiveCounter,
   ArchiveOptions,
   ArchiveQuery,
   ArchiveReader,
