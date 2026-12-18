@@ -5,6 +5,7 @@ import { ProtocolComparison } from '../components/ProtocolComparison'
 import { TryIt } from '../components/TryIt'
 import { NextSteps } from '../components/NextSteps'
 import { Footer } from '../components/Footer'
+import { Agents } from '../components/Agents'
 import { Docs } from '../components/Docs'
 import { UseCases } from '../components/UseCases'
 import { JoinNetwork } from '../components/JoinNetwork'
@@ -17,6 +18,7 @@ const sections = [
   { id: 'use-cases', label: 'Use cases' },
   { id: 'ecosystem', label: 'Ecosystem' },
   { id: 'api', label: 'API' },
+  { id: 'agents', label: 'Agents' },
   { id: 'network', label: 'Network' },
   { id: 'compare', label: 'Compare' },
   { id: 'next-steps', label: 'Next steps' },
@@ -49,6 +51,9 @@ export function Home() {
       </section>
       <section id="api" className="scroll-mt-16">
         <Docs />
+      </section>
+      <section id="agents" className="scroll-mt-16">
+        <Agents />
       </section>
       <section id="network" className="scroll-mt-16">
         <JoinNetwork />

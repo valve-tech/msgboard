@@ -1,4 +1,7 @@
-/** Fills the README's generated region from openrpc.json and emits the website docs module. */
+/**
+ * Fills the README's generated region from openrpc.json and emits the website docs module, which also
+ * carries the README of @msgboard/mcp. Run it again after a change to either README.
+ */
 import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
@@ -34,6 +37,7 @@ const module = [
   '/* eslint-disable */',
   `export const readme = ${JSON.stringify(filledReadme)}`,
   `export const openrpc = ${JSON.stringify(doc)}`,
+  `export const mcpReadme = ${JSON.stringify(readFileSync(join(repoRoot, 'packages', 'mcp', 'README.md'), 'utf8'))}`,
   '',
 ].join('\n')
 writeFileSync(join(uiLib, 'docs-content.generated.ts'), module, 'utf8')

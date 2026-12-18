@@ -1,12 +1,10 @@
 import { useMemo } from 'react'
-import MarkdownIt from 'markdown-it'
 import { readme, openrpc } from '../lib/docs-content.generated'
 import { Docs } from '../components/Docs'
 import { Footer } from '../components/Footer'
 import { OpenRpcReference } from '../components/OpenRpcReference'
 import { SideToc } from '../components/SideToc'
-import { highlightToHtml } from '../lib/highlighter'
-import { slugify } from '../lib/section-nav'
+import { createMarkdown, docSections } from '../lib/markdown'
 
 const START = '<!-- GENERATED:OPENRPC:START -->'
 const END = '<!-- GENERATED:OPENRPC:END -->'
@@ -14,12 +12,6 @@ const END = '<!-- GENERATED:OPENRPC:END -->'
 // Strip HTML comments (e.g. the GENERATED:OPENRPC anchor markers) so html:false
 // markdown-it doesn't print them as literal text.
 const stripComments = (s: string) => s.replace(/<!--[\s\S]*?-->/g, '')
-
-const headings = (markdown: string) =>
-  markdown
-    .split('\n')
-    .filter((line) => line.startsWith('## '))
-    .map((line) => line.slice(3).trim())
 
 /**
  * Ported from `pages/DocsPortal.svelte`.
@@ -29,48 +21,30 @@ const headings = (markdown: string) =>
  * <OpenRpcReference> instead of flat markdown tables, and gives every heading a stable slug id.
  */
 export function DocsPortal() {
-  const { beforeHtml, afterHtml, hasBlock, docSections } = useMemo(() => {
-    // Highlight fenced code blocks with the same shiki instance as <Code>.
-    const md = new MarkdownIt({
-      html: false,
-      linkify: true,
-      breaks: false,
-      highlight: (code, lang) => highlightToHtml(code, lang),
-    })
-    // give every heading a stable id so the side table of contents can scroll to it
-    md.renderer.rules.heading_open = (tokens, idx, options, _env, self) => {
-      tokens[idx].attrSet('id', slugify(tokens[idx + 1]?.content ?? ''))
-      return self.renderToken(tokens, idx, options)
-    }
-
+  const { beforeHtml, afterHtml, hasBlock, sections } = useMemo(() => {
+    const md = createMarkdown()
     const startIdx = readme.indexOf(START)
     const endIdx = readme.indexOf(END)
     const hasBlock = startIdx >= 0 && endIdx > startIdx
     const beforeHtml = md.render(stripComments(hasBlock ? readme.slice(0, startIdx) : readme))
     const afterHtml = hasBlock ? md.render(stripComments(readme.slice(endIdx + END.length))) : ''
 
-    const docSections = [
-      ...headings(hasBlock ? readme.slice(0, startIdx) : readme).map((t) => ({
-        id: slugify(t),
-        label: t,
-      })),
+    const sections = [
+      ...docSections(hasBlock ? readme.slice(0, startIdx) : readme),
       ...(hasBlock
         ? [
             { id: 'json-rpc-methods', label: 'JSON-RPC methods' },
             { id: 'schemas', label: 'Schemas' },
           ]
         : []),
-      ...headings(hasBlock ? readme.slice(endIdx + END.length) : '').map((t) => ({
-        id: slugify(t),
-        label: t,
-      })),
+      ...docSections(hasBlock ? readme.slice(endIdx + END.length) : ''),
     ]
-    return { beforeHtml, afterHtml, hasBlock, docSections }
+    return { beforeHtml, afterHtml, hasBlock, sections }
   }, [])
 
   return (
     <>
-      <SideToc sections={docSections} />
+      <SideToc sections={sections} />
 
       <div className="mx-auto max-w-3xl px-4 py-12">
         <div className="flex items-center justify-between text-sm">
@@ -85,6 +59,14 @@ export function DocsPortal() {
             Source ↗
           </a>
         </div>
+        <a
+          href="#/docs/mcp"
+          className="mt-6 flex items-center justify-between rounded-xl border border-slate-200 px-5 py-4 text-slate-800 transition hover:border-indigo-400 dark:border-gray-700 dark:text-gray-200 dark:hover:border-indigo-400">
+          <span>
+            <strong>Use the board from an agent.</strong> Load the MCP server, and ask in plain words.
+          </span>
+          <span aria-hidden="true">→</span>
+        </a>
         <article
           className="docs-prose mt-6 text-slate-800 dark:text-gray-200"
           dangerouslySetInnerHTML={{ __html: beforeHtml }}
