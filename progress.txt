@@ -1,6 +1,22 @@
 # MsgBoard — Progress
 
-Updated: 2026-12-15
+Updated: 2026-12-18
+
+## ARCHIVE CLIENT, THEN MCP (2026-12-18, in progress)
+
+- Owner wants an MCP docs page and a home page section. No MCP server exists, and msgboard.xyz/llms.txt serves
+  the home page. Cosign alone has llms.txt (live) and 4 skills (skills/cosign).
+- Owner decision 12-18: archive reads sit ABOVE the SDK, because history depends on the SDK. The SDK knows nodes
+  only. So @msgboard/history/client has createArchiveClient({ url }): the same query() as createArchive, over
+  the public GraphQL archive. Entry points (MCP, sites, bots) each plug in only the pieces they want.
+- ArchiveQuery.category now also takes a list. The landing Cosign tab reads through the client.
+  deploy-msgboard-ui.yml now also ships packages/history.
+- [ ] Publish @msgboard/history with ./client (bump from 0.5.0). Can go out with the MCP package.
+- [ ] MCP server, proposed and NOT yet approved: local npm package @msgboard/mcp,
+  registerMsgboardTools(server, { board, archive? }); archive tools only when given an archive. Mark message
+  text as untrusted data, and hold no wallet keys. npm needs one manual first publish for a new package.
+- [ ] Then llms.txt, a msgboard skill, the #/docs/mcp page, and the home page section.
+- Known gap: the client does not speak to a self-hosted archiveServer (/messages).
 
 ## LANDING ECOSYSTEM: PROVEX CARD (2026-12-14, PR #125, deployed 12-14)
 - Sixth Ecosystem card for ProveX (app.provex.com). Live check 12-14: card renders, link correct, 0 console

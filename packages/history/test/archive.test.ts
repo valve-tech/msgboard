@@ -90,6 +90,14 @@ describe('createArchive', () => {
     expect(pool.calls[0].text).toMatch(/order by first_seen_at desc/i)
   })
 
+  it('query matches any category in a list, as hex or text', async () => {
+    const pool = fakePool([[]])
+    const archive = createArchive({ pool, retention: { days: 365 } })
+    await archive.query({ chainId: 943, category: ['0xab', 'lorem'] })
+    expect(pool.calls[0].text).toContain('(category = ANY($2::text[]) OR category_text = ANY($2::text[]))')
+    expect(pool.calls[0].params).toEqual([943, ['0xab', 'lorem']])
+  })
+
   it('query clamps an out-of-range limit to the 1000 ceiling', async () => {
     const pool = fakePool([[]])
     const archive = createArchive({ pool, retention: { days: 365 } })

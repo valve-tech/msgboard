@@ -3,6 +3,7 @@ export type {
   Archive,
   ArchiveOptions,
   ArchiveQuery,
+  ArchiveReader,
   ArchiveRetention,
   ArchivedMessage,
   Queryable,

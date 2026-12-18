@@ -7,6 +7,7 @@ import {
   isoDay,
   recoverEffectiveSigner,
 } from '@msgboard/cosign'
+import { type ArchivedMessage, PUBLIC_ARCHIVE_URL, createArchiveClient } from '@msgboard/history/client'
 import type { Content } from '@msgboard/sdk'
 
 /**
@@ -36,8 +37,7 @@ import type { Content } from '@msgboard/sdk'
 export const COSIGN_NAMESPACE = 'cosign'
 
 /** The public, anonymous, CORS-enabled GraphQL endpoint over `message_archive`. */
-export const ARCHIVE_GRAPHQL_URL: string =
-  import.meta.env.VITE_ARCHIVE_GRAPHQL_URL ?? 'https://archive.msgboard.xyz/v1/graphql'
+const ARCHIVE_GRAPHQL_URL: string = import.meta.env.VITE_ARCHIVE_GRAPHQL_URL || PUBLIC_ARCHIVE_URL
 
 /** A Safe the msgboard bot fleet co-signs on, so the tab always has a live session to show. */
 export interface FleetSafe {
@@ -128,57 +128,28 @@ export interface CosignShare {
 export const shareId = ({ record }: { record: SignatureRecord }): string =>
   `${record.digest}:${record.signer.toLowerCase()}:${keccak256(record.signature)}`
 
-interface ArchiveRow {
-  category: string
-  data: string
-  block_number: string | number | null
-  first_seen_at: string | null
-}
-
 /**
  * Queries the archive for every message under `categories` on `chainId`, newest first.
  * Throws on a transport failure or a GraphQL error — the caller decides how to say so.
  */
 export async function readArchiveShares({
-  endpoint = ARCHIVE_GRAPHQL_URL,
   chainId,
   categories,
   limit = 200,
-  fetchImpl = fetch,
-  signal,
+  fetchImpl,
 }: {
-  endpoint?: string
   chainId: number
   categories: Hex[]
   limit?: number
   fetchImpl?: typeof fetch
-  signal?: AbortSignal
 }): Promise<CosignShare[]> {
   if (!categories.length) return []
-  const query = `query CosignShares($chainId: Int!, $categories: [String!], $limit: Int!) {
-  message_archive(
-    where: { chain_id: { _eq: $chainId }, category: { _in: $categories } }
-    order_by: { first_seen_at: desc }
-    limit: $limit
-  ) { category data block_number first_seen_at }
-}`
-  const response = await fetchImpl(endpoint, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ query, variables: { chainId, categories, limit } }),
-    signal,
-  })
-  if (!response.ok) throw new Error(`archive returned HTTP ${response.status}`)
-  const json = (await response.json()) as {
-    data?: { message_archive?: ArchiveRow[] }
-    errors?: { message?: string }[]
-  }
-  if (json.errors?.length) throw new Error(json.errors[0]?.message ?? 'archive query failed')
-  return decodeRows({ rows: json.data?.message_archive ?? [] })
+  const archive = createArchiveClient({ url: ARCHIVE_GRAPHQL_URL, fetchImpl })
+  return decodeRows({ rows: await archive.query({ chainId, category: categories, limit }) })
 }
 
 /** Decodes archive rows, SKIPPING undecodable ones — the board is open, junk under a category is expected. */
-function decodeRows({ rows }: { rows: ArchiveRow[] }): CosignShare[] {
+function decodeRows({ rows }: { rows: ArchivedMessage[] }): CosignShare[] {
   const out: CosignShare[] = []
   for (const row of rows) {
     if (!row?.data) continue

@@ -15,6 +15,7 @@ npm i @msgboard/history
 
 - **`createArchive({ pool, retention })`** — the storage core: `migrate()`, `record(message, chainId)`,
   `prune()`, and `query(filter)` over a `message_archive` table.
+- **`createArchiveClient({ url })`** — the same `query(filter)` over HTTP, for code without the database.
 - **`archiveServer({ archive, port, host, token })`** — a read-only HTTP API over `query`.
 
 The same `createArchive` backs `@msgboard/relayer`'s `postgresArchiveSink`, which adapts it to the
@@ -51,8 +52,24 @@ const recent = await archive.query({
 })
 ```
 
-`limit` is clamped to at most 1000; results come back newest-first. `since`/`until` filter on
-`first_seen_at`.
+`category` also takes a list, which matches any of them. `limit` is clamped to at most 1000; results
+come back newest-first. `since`/`until` filter on `first_seen_at`.
+
+## Querying history without a database
+
+```ts
+import { createArchiveClient } from '@msgboard/history/client'
+
+const archive = createArchiveClient() // the public archive behind msgboard.xyz; pass `url` for another
+const recent = await archive.query({ chainId: 369, category: 'lorem', limit: 20 })
+```
+
+The filters and rows are the same as above, and code that takes an `ArchiveReader` accepts either one.
+It runs in browsers and Node, needs no key, and speaks GraphQL to a `message_archive` endpoint. It does
+not speak to `archiveServer`'s `/messages`.
+
+Archived rows carry no nonce, so you cannot recheck their proof of work. Trust the answer as far as you
+trust the server that gives it. `contains` scans message text, so pass a `chainId` and a `since` with it.
 
 ## Serving history over HTTP
 
