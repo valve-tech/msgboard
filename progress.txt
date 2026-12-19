@@ -16,12 +16,13 @@ Updated: 2026-12-18
   takes about 20 s on average. The server does it in a worker thread, and refuses more than 2 million hashes.
 - @msgboard/mcp 0.1.0 is on npm (owner's manual first publish, 12-18). history 0.5.1 went out with tag v0.5.2.
   Checked 12-18: a clean install from npm loads 10 tools, and all four boards and archives answer.
-- [ ] Owner: add the trusted publisher for @msgboard/mcp on npmjs.com, or its next release fails.
+- The trusted publisher for @msgboard/mcp works: tags v0.5.3 and v0.5.4 published 0.1.1 and 0.1.2 with provenance.
 - Pages (live 12-18, no console errors): home page section "Agents", #/docs/mcp, /llms.txt, skills/msgboard/use-msgboard.md.
   AgentDemo.tsx is the visual: a chat beside a cork board that changes with each request. The docs page text is
   packages/mcp/README.md: after a change to it, run `npm run gen:docs -w packages/sdk`.
-- Archive text now keeps line breaks and tabs, and invalid UTF-8 is never text (history 0.5.2, mcp 0.1.2). No
+- Live 12-19 (PR #131): archive text now keeps line breaks and tabs, and invalid UTF-8 is never text (history 0.5.2, mcp 0.1.2). No
   backfill: of 2,529,668 rows on 12-18, none was text with a line break (the 227,774 without text are binary).
+  Checked live: a two-line post on 943 was found by search_archive 23 s later.
   The sponsor container still has the old decoder. It records only gasmoneyplease on 943, so it can wait for its
   next rebuild.
 - Not tested: fallback between endpoints against a real failure; a node without msgboard_contentPage.
