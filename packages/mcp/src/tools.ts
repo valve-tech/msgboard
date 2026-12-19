@@ -272,7 +272,7 @@ const registerArchiveTools = (server: McpServer, { select, anyBoard, category, l
   const filters = {
     board: anyBoard,
     category: category.optional(),
-    contains: z.string().min(1).optional().describe('Text inside the message. Ignores case. Never finds a message that has a line break or a tab.'),
+    contains: z.string().min(1).optional().describe('Text inside the message. Ignores case.'),
     since: time.optional().describe('Earliest time. With contains, the default is 7 days before until.'),
     until: time.optional().describe('Latest time. A date with no time includes that whole day, in UTC.'),
   }

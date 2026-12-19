@@ -72,6 +72,15 @@ describe('createArchive', () => {
     expect(pool.calls[0].params?.[5]).toBeNull() // data_text stays null
   })
 
+  it('record keeps text with line breaks and tabs, and rejects bytes that are not text', async () => {
+    const pool = fakePool([[], [], []])
+    const archive = createArchive({ pool, retention: { days: 365 } })
+    await archive.record(message({ data: stringToHex('Release notes\n\tversion 2\r\n') }), 1)
+    await archive.record(message({ data: '0xf7720daa' }), 1)
+    await archive.record(message({ data: stringToHex('caf\u00e9 \u{1f44b}') }), 1)
+    expect(pool.calls.map(({ params }) => params?.[5])).toEqual(['Release notes\n\tversion 2', null, 'caf\u00e9 \u{1f44b}'])
+  })
+
   it('prune deletes rows older than the retention window', async () => {
     const pool = fakePool([[]])
     const archive = createArchive({ pool, retention: { days: 30 } })
