@@ -1,4 +1,4 @@
-import { type Hex, hexToString } from 'viem'
+import { type Hex, hexToBytes } from 'viem'
 import type { RPCMessage } from '@msgboard/sdk'
 import { containsPattern, splitCategories } from './filters.js'
 import { pageBounds } from './page-bounds.js'
@@ -27,10 +27,7 @@ export type ArchiveQuery = {
   category?: string | string[]
   since?: Date
   until?: Date
-  /**
-   * Substring match on the decoded message data (the `data_text` column). That column is empty for a
-   * message with a line break or a tab, so this never finds one.
-   */
+  /** Substring match on the decoded message data (the `data_text` column). */
   contains?: string
   limit?: number
   offset?: number
@@ -91,13 +88,15 @@ const toWhere = (filter: ArchiveQuery): { where: string; params: unknown[] } => 
   return { where: clauses.length > 0 ? `WHERE ${clauses.join(' AND ')}` : '', params }
 }
 
-/** Decodes a hex blob to text, stripping null padding and returning null if not printable. */
+/**
+ * Decodes a hex blob to text, stripping null padding. Returns null when the bytes are not valid UTF-8 or
+ * hold a control character other than a tab or a line break.
+ */
 const tryDecodeText = (hex: Hex): string | null => {
   try {
-    const text = hexToString(hex).replace(/\0+$/g, '').trim()
+    const text = new TextDecoder('utf-8', { fatal: true }).decode(hexToBytes(hex)).replace(/\0+$/g, '').trim()
     if (text.length === 0) return null
-    // Reject blobs with non-printable control characters
-    if (/[\x00-\x1f\x7f]/u.test(text)) return null
+    if (/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/u.test(text)) return null
     return text
   } catch {
     return null

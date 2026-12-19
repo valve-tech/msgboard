@@ -37,8 +37,7 @@ With no settings, you get the four boards that valve.city serves, each with its 
   short post takes about 20 seconds on one laptop core, and sometimes more than a minute. Long text takes
   longer, and text that needs more than 2 million hashes is refused.
 - `encode_category`: converts between a category name and its bytes32 value.
-- `search_archive` and `count_archive`: old messages. They appear when a board has an archive. A text
-  search never finds a message that has a line break or a tab.
+- `search_archive` and `count_archive`: old messages. They appear when a board has an archive.
 - `start_listener`, `read_listener`, and `stop_listener`: new messages as they arrive. Off by default.
 
 A read with no board named asks every board. If one board fails, you still get the others, and the
