@@ -25,7 +25,7 @@ vi.mock('@msgboard/sdk', async (importOriginal) => {
     async status() {
       return status
     }
-    async content() {
+    async contentAll() {
       return sdkContent
     }
   }

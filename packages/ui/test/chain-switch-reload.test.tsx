@@ -7,7 +7,7 @@ vi.mock('@msgboard/sdk', async (importOriginal) => {
     async status() {
       return { enabled: true, workMultiplier: '1', workDivisor: '1' }
     }
-    async content() {
+    async contentAll() {
       return {}
     }
   }
