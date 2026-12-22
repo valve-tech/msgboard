@@ -6,7 +6,7 @@ import type { Petition } from '@msgboard/petition'
 import type { BoardClient } from '../seams/worker-board.js'
 import type { UseWallet } from '../hooks/useWallet.js'
 import { fetchAllPetitionSignatures, fetchPetitionTally } from '../lib/read-side.js'
-import { fetchSettledSigners } from '../lib/settled.js'
+import { fetchSettledSigners, type SettledSigners } from '../lib/settled.js'
 import { signPetition as signPetitionFlow, settle as settleFlow } from '../lib/petition-client.js'
 import { outstanding } from '../lib/reconcile.js'
 import { chainMeta } from '../lib/config.js'
@@ -29,7 +29,7 @@ export function PetitionDetail(props: {
 
   const [captured, setCaptured] = useState<SignatureRecord[] | null>(null)
   const [capturedCount, setCapturedCount] = useState(0)
-  const [settledSigners, setSettledSigners] = useState<Hex[]>([])
+  const [settledSigners, setSettledSigners] = useState<SettledSigners>(null)
   const [loading, setLoading] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
 
@@ -88,7 +88,7 @@ export function PetitionDetail(props: {
   })
 
   const outstandingSigners = useMemo(
-    () => (verifyOutcome ? outstanding(verifyOutcome.verifiedSigners, settledSigners) : []),
+    () => (verifyOutcome ? outstanding(verifyOutcome.verifiedSigners, settledSigners ?? []) : []),
     [verifyOutcome, settledSigners],
   )
 
@@ -104,7 +104,7 @@ export function PetitionDetail(props: {
         petition,
         verifyingContract,
         verifyOutcome,
-        settledSigners,
+        settledSigners ?? [],
         wallet.submitBatch,
         async () => {
           const block = await wallet.publicClient().getBlock()
@@ -131,7 +131,7 @@ export function PetitionDetail(props: {
   }, [captured])
 
   const verifiedSet = useMemo(() => new Set(verifyOutcome?.verifiedSigners.map((s) => s.toLowerCase())), [verifyOutcome])
-  const settledSet = useMemo(() => new Set(settledSigners.map((s) => s.toLowerCase())), [settledSigners])
+  const settledSet = useMemo(() => new Set((settledSigners ?? []).map((s) => s.toLowerCase())), [settledSigners])
 
   return (
     <div>
@@ -158,7 +158,7 @@ export function PetitionDetail(props: {
           <Tally
             capturedCount={capturedCount}
             verifiedCount={verifyOutcome?.verifiedSigners.length ?? 0}
-            settledCount={settledSigners.length}
+            settledCount={settledSigners ? settledSigners.length : null}
           />
 
           {!verifyingContract && (

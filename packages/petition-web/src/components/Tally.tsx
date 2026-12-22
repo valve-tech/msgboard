@@ -4,7 +4,8 @@
  * claiming any `signer`); "verified" is the only trustless number (client-recomputed via
  * `VerifyPanel`); "on-chain" is hard finality from the settlement indexer.
  */
-export function Tally(props: { capturedCount: number; verifiedCount: number; settledCount: number }) {
+/** `settledCount` is `null` when the indexer could not say (unknown), shown as "unknown", never as 0. */
+export function Tally(props: { capturedCount: number; verifiedCount: number; settledCount: number | null }) {
   return (
     <dl className="meta">
       <div className="mrow">
@@ -26,7 +27,7 @@ export function Tally(props: { capturedCount: number; verifiedCount: number; set
           on-chain <span className="q">(settled)</span>
         </dt>
         <dd>
-          <span className="pill brass">{props.settledCount}</span>
+          <span className="pill brass">{props.settledCount ?? 'unknown'}</span>
         </dd>
       </div>
     </dl>

@@ -28,10 +28,9 @@ services:
         # The petition read-side (Task C group mounted on cosign-archive, see
         # ansible/deploy-cosign-archive.yml). Same origin the cosign UI already trusts.
         VITE_PETITION_READ_BASE: ${VITE_PETITION_READ_BASE:-https://cosign-archive.msgboard.xyz}
-        # TODO(deploy-time): the settlement indexer's GraphQL endpoint — only meaningful once
-        # PETITION_ADDR_{943,369} are also set on games-indexer-943 (ansible/deploy-games-indexer.yml),
-        # otherwise the indexer simply has no petition rows to serve. Empty is safe (see config.ts).
-        VITE_PETITION_INDEXER_URL: ${VITE_PETITION_INDEXER_URL:-}
+        # The settlement indexer's GraphQL endpoint (games-indexer-943, served under games.msgboard.xyz).
+        # It indexes both petition chains by default (docker-compose.prod.yml). Empty shows "unknown".
+        VITE_PETITION_INDEXER_URL: ${VITE_PETITION_INDEXER_URL:-https://games.msgboard.xyz/games-indexer/graphql}
     command: ['npm', 'run', 'start', '--workspace=packages/petition-web']
     restart: unless-stopped
     networks:

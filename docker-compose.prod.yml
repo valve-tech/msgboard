@@ -278,15 +278,14 @@ services:
       PONDER_RPC_URL_369: ${MSGBOARD_RPC_BASE:-https://one.valve.city/rpc}/${MBK_GAMES_INDEXER_943:?MBK_GAMES_INDEXER_943 unset - run docker compose through msgboard-compose}/evm/369
       PONDER_SCHEMA: ${GAMES_943_SCHEMA:?GAMES_943_SCHEMA must be set (games_943_<n>)}
       PONDER_TELEMETRY_DISABLED: 'true'
-      # TODO(deploy-time): PetitionSignatures (Task H) — deploy/games-indexer/ponder.config.ts only
-      # registers the contract on a chain whose PETITION_ADDR_<chain> is set here; leave both unset
-      # until games/contracts/scripts/deploy-petition.ts has run on that chain. A set PETITION_ADDR_*
-      # WITHOUT its matching PETITION_START_* fails the indexer loudly at startup (refuses to backfill
-      # from genesis) rather than silently defaulting to block 0.
-      PETITION_ADDR_943: ${PETITION_ADDR_943:-}
-      PETITION_START_943: ${PETITION_START_943:-}
-      PETITION_ADDR_369: ${PETITION_ADDR_369:-}
-      PETITION_START_369: ${PETITION_START_369:-}
+      # PetitionSignatures (deployed 943 and 369, see packages/petition/src/contract.ts `deployments`).
+      # The defaults are the deployed addresses and their deploy blocks, so a redeploy cannot drop them.
+      # Empty values used to leave petition indexing off on both chains. Start blocks are the deploy
+      # blocks: a set address without its start block still fails the indexer loudly at startup.
+      PETITION_ADDR_943: ${PETITION_ADDR_943:-0x4e1c2e17fd4b9200654081a6f47a9b34ce498024}
+      PETITION_START_943: ${PETITION_START_943:-24990403}
+      PETITION_ADDR_369: ${PETITION_ADDR_369:-0x5c19966f1771185af96a9f97510c133756e0d32c}
+      PETITION_START_369: ${PETITION_START_369:-28250321}
 
   # hasura: GraphQL over the message_archive table. Published on LOOPBACK ONLY
   # (127.0.0.1:8081) — Caddy proxies the public GraphQL endpoint at archive.msgboard.xyz,
