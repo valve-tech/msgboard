@@ -31,6 +31,28 @@ jobs:
       - run: npm run typecheck --workspace @msgboard/mcp
       - run: npm run test --workspace @msgboard/mcp
 
+  # msgboard.xyz (packages/ui): typecheck and tests. The builds are what the
+  # tests import; settle reads compiled contract artifacts from games-contracts.
+  ui:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: '.nvmrc'
+      - run: npm ci
+      - run: npm run build --workspace @msgboard/core
+      - run: npm run build --workspace @msgboard/sdk
+      - run: npm run build --workspace @msgboard/cosign
+      - run: npm run build --workspace @msgboard/petition
+      - run: npm run build --workspace @msgboard/history
+      - run: npm run build --workspace @msgboard/relayer
+      - run: npm run build --workspace @msgboard/games
+      - run: npm run build --workspace @msgboard/settle
+      - run: npm run build --workspace @msgboard/games-contracts
+      - run: npm run typecheck --workspace msgboard-ui
+      - run: npm run test --workspace msgboard-ui
+
   foundry:
     runs-on: ubuntu-latest
     steps:
