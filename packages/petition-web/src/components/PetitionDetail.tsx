@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Icon } from '@iconify/react'
 import { isAddressEqual, type Hex } from 'viem'
 import type { SignatureRecord } from '@msgboard/cosign'
@@ -29,22 +29,29 @@ export function PetitionDetail(props: {
 
   const [captured, setCaptured] = useState<SignatureRecord[] | null>(null)
   const [capturedCount, setCapturedCount] = useState(0)
-  const [settledSigners, setSettledSigners] = useState<SettledSigners>(null)
+  // undefined while the indexer has not answered; null when it could not say (unknown).
+  const [settledSigners, setSettledSigners] = useState<SettledSigners | undefined>(undefined)
+  const loadToken = useRef(0)
   const [loading, setLoading] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
     setLoadError(null)
+    // The settled count comes from the indexer, which answers fast; the archive reads below can
+    // take a minute or fail. So it loads on its own, and a stale answer never lands after a reload.
+    const token = ++loadToken.current
+    setSettledSigners(undefined)
+    void fetchSettledSigners(petition.chainId, petition.id, indexerBase).then((settled) => {
+      if (token === loadToken.current) setSettledSigners(settled)
+    })
     try {
-      const [records, tally, settled] = await Promise.all([
+      const [records, tally] = await Promise.all([
         fetchAllPetitionSignatures(petition, readBase),
         fetchPetitionTally(petition, readBase),
-        fetchSettledSigners(petition.chainId, petition.id, indexerBase),
       ])
       setCaptured(records)
       setCapturedCount(tally.count)
-      setSettledSigners(settled)
     } catch (e) {
       setLoadError(e instanceof Error ? e.message : 'Failed to load petition data')
     } finally {
@@ -158,7 +165,7 @@ export function PetitionDetail(props: {
           <Tally
             capturedCount={capturedCount}
             verifiedCount={verifyOutcome?.verifiedSigners.length ?? 0}
-            settledCount={settledSigners ? settledSigners.length : null}
+            settledCount={settledSigners === undefined ? undefined : (settledSigners?.length ?? null)}
           />
 
           {!verifyingContract && (
