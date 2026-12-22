@@ -1,6 +1,29 @@
 # MsgBoard — Progress
 
-Updated: 2026-12-18
+Updated: 2026-12-22
+
+## CI UI TESTS, PETITION SETTLED COUNTS (2026-12-22, PRs #133-#135, deployed)
+
+- #133: CI job `ui` runs packages/ui typecheck + 177 tests. Five test doubles still had content() after the
+  move to contentAll(): every run threw 9 unhandled errors (exit 1) although all tests passed. Fixed.
+- #134: games-indexer-943 indexed NO petitions: compose set PETITION_ADDR_*/START_* to "". Now defaults to the
+  deployed addresses + deploy blocks. Reindexed (`-e reindex=true`, full sync in ~3 min): 943 has 3 settled
+  signatures on 1 petition, 369 has 1. petition-web reads https://games.msgboard.xyz/games-indexer/graphql.
+  Settled count: unknown on failure / before deploy block / no rows on the chain; 0 only when the chain has rows.
+- #135: the settled count waited on the archive tally (Promise.all). Now it loads alone: "loading", then the
+  count in ~1 s. Live check 12-22: loading at 0.5 s, 0 at 3 s, no console errors.
+- msgboard.xyz (packages/ui) still shows no settled count: only petition.msgboard.xyz has that code. Not asked.
+- [ ] cosign-archive /petition/:id/tally takes ~57 s alone; parallel bursts time out, and the browser reports
+      those as CORS errors. /signatures takes ~4 s. Needs a query plan or an index.
+- [ ] The petition directory returns the same 144 rows for days=7 and days=365 (a cap?), and 0 on 369. The two
+      settled petitions (12-07 tests) are not listed, so their settled counts cannot be seen in the site.
+- [ ] Split-replica check: BLOCKED on owner decisions. The replica endpoints answer Cloudflare 403 to this Mac
+      and to the box; nothing on the box can alert a person (entropy monitor logs to syslog only).
+      Needs (1) a monitor key + a Cloudflare route/allowlist for 88.99.62.98, (2) an alert channel (Telegram
+      credential on the box, or valve-prod Alertmanager when it is back). Prometheus peer_sessions==0 can miss
+      a split: both sides showed 1 session on 12-07. node-check already fails closed on a 403.
+- Overnight 12-20 00:00-00:41Z: one.valve.city RPC failed; 3 indexers restart-looped, then recovered.
+  Archive took ~1/3 fewer messages that hour.
 
 ## MCP SERVER AND ARCHIVE CLIENT (2026-12-18, PRs #127, #128, #129, released and deployed)
 
@@ -120,10 +143,8 @@ Updated: 2026-12-18
 Open from this round:
 - [ ] DiceScreen open path signs with a demo house key; the live HouseChannel rejects it.
 - [ ] Before any 369 HouseChannel deploy: deploy-house.ts with the forge build; check for MCOPY.
-- [ ] Petition settled counts: VITE_PETITION_INDEXER_URL + PETITION_ADDR_{943,369} not set (both chains).
 - [ ] board-convergence CI cannot see a replica split (gateway pins one replica): add a per-replica check or
       alert on reth_msgboard_peer_sessions==0. direct-b-evm-1 msg/1 sessions churn (unknown peer).
-- [ ] No CI job runs the packages/ui test suite.
 
 ## DRIFT WATCHES RETH; UI REVIEW (2026-12-06, PRs #105 #106, deployed)
 
