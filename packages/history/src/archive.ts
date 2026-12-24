@@ -154,6 +154,11 @@ export const createArchive = (options: ArchiveOptions): Archive & ArchiveCounter
       `CREATE INDEX IF NOT EXISTS message_archive_chain_seen ON message_archive (chain_id, first_seen_at)`,
     )
     await pool.query(`CREATE INDEX IF NOT EXISTS message_archive_category_idx ON message_archive (category)`)
+    // Every category read ORs `category` with `category_text`; without this second index that OR
+    // falls back to a full table scan whenever a day has few or no rows.
+    await pool.query(
+      `CREATE INDEX IF NOT EXISTS message_archive_category_text_idx ON message_archive (category_text)`,
+    )
   }
 
   const record = async (message: RPCMessage, chainId: number): Promise<void> => {
