@@ -3,7 +3,6 @@ import type { BoardClient } from '@msgboard/cosign'
 import { type Petition, decodePetition, isValidPetitionId } from '@msgboard/petition'
 import type { Archive } from '../archive.js'
 import type { ResolvedCategory } from './categories.js'
-import { readCategoryDatas } from '../cosign/fetch.js'
 
 /** A decoded petition descriptor plus provenance — the index route's internal row. */
 export type PetitionView = Petition & {
@@ -30,6 +29,8 @@ export type FetchPetitionsArgs = {
   chainId?: number
 }
 
+const dayMs = 24 * 60 * 60 * 1000
+
 /**
  * Reads the resolved index categories, splitting recent days (board) from older days
  * (archive) — mirroring `cosign/fetch.ts`'s split — decodes each entry via
@@ -40,12 +41,30 @@ export type FetchPetitionsArgs = {
  */
 export const fetchPetitions = async (args: FetchPetitionsArgs): Promise<PetitionView[]> => {
   const { categories, board, archive, boardRetentionDays, now = new Date(), categoryText, chainId } = args
+  const today = Math.floor(now.getTime() / dayMs)
+
   const seenData = new Set<Hex>()
   const seenId = new Set<Hex>()
   const out: PetitionView[] = []
-  const read = await readCategoryDatas({ categories, board, archive, boardRetentionDays, now, chainId, label: 'fetchPetitions' })
 
-  for (const { cat, fromBoard, datas } of read) {
+  for (const cat of categories) {
+    const dayIndex = today - Math.floor(Date.parse(`${cat.isoDay}T00:00:00.000Z`) / dayMs)
+    const fromBoard = dayIndex < boardRetentionDays
+
+    // Each row is the hex `data` blob, whatever the source.
+    let datas: Hex[]
+    if (fromBoard) {
+      const content = await board.content({ category: cat.category })
+      datas = (content[cat.category] ?? []).map((m) => m.data).filter((d): d is Hex => Boolean(d))
+    } else {
+      if (!archive)
+        throw new Error(
+          `fetchPetitions: archive required for older day ${cat.isoDay} but none provided`,
+        )
+      const rows = await archive.query({ category: cat.category, chainId, limit: 1000 })
+      datas = rows.map((r) => r.data).filter((d): d is Hex => Boolean(d)) as Hex[]
+    }
+
     for (const data of datas) {
       const dedupeKey = keccak256(data)
       if (seenData.has(dedupeKey)) continue
