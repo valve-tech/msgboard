@@ -1,6 +1,16 @@
 # MsgBoard — Progress
 
-Updated: 2026-12-22
+Updated: 2026-12-24
+
+## ARCHIVE DAY READS INDEXED (2026-12-24, PRs #137-#139, deployed)
+
+- Cause of the slow petition tally: day reads filter `category = ANY OR category_text = ANY`, and only `category`
+  had an index. Any day with few or no rows ran a parallel scan of all 2.6M rows (464 ms); a 7-day tally reads
+  6 days from the archive (BOARD_RETENTION_DAYS=1). #139 adds message_archive_category_text_idx in migrate()
+  (the indexer builds it at startup). Now 0.135 ms per empty day; tally 0.6 s quiet, 0.4 s in a burst of 8
+  (was 2.1 s and 9.4 s). The cross-origin errors in the browser were these timeouts.
+- #137 made the days load in parallel; live it was 2-4x SLOWER (the scans compete for disk). Reverted in #138.
+  Do not retry it without measuring first.
 
 ## CI UI TESTS, PETITION SETTLED COUNTS (2026-12-22, PRs #133-#135, deployed)
 
@@ -13,8 +23,6 @@ Updated: 2026-12-22
 - #135: the settled count waited on the archive tally (Promise.all). Now it loads alone: "loading", then the
   count in ~1 s. Live check 12-22: loading at 0.5 s, 0 at 3 s, no console errors.
 - msgboard.xyz (packages/ui) still shows no settled count: only petition.msgboard.xyz has that code. Not asked.
-- [ ] cosign-archive /petition/:id/tally takes ~57 s alone; parallel bursts time out, and the browser reports
-      those as CORS errors. /signatures takes ~4 s. Needs a query plan or an index.
 - [ ] The petition directory returns the same 144 rows for days=7 and days=365 (a cap?), and 0 on 369. The two
       settled petitions (12-07 tests) are not listed, so their settled counts cannot be seen in the site.
 - [ ] Split-replica check: BLOCKED on owner decisions. The replica endpoints answer Cloudflare 403 to this Mac
