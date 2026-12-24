@@ -37,42 +37,6 @@ export type FetchRecordsArgs = {
 
 const dayMs = 24 * 60 * 60 * 1000
 
-/** One resolved category's raw `data` blobs, and whether they came from the board. */
-export type CategoryDatas = { cat: ResolvedCategory; fromBoard: boolean; datas: Hex[] }
-
-/**
- * Reads every category's raw `data` blobs at once: days within `boardRetentionDays` of `now`
- * from the board, older days from the archive. Results keep the order of `categories`, so
- * callers dedupe exactly as a one-by-one read would. Any source error rejects the whole read.
- * `label` names the caller in the missing-archive error.
- */
-export const readCategoryDatas = (args: {
-  categories: ResolvedCategory[]
-  board: BoardClient
-  archive?: Archive
-  boardRetentionDays: number
-  now: Date
-  chainId?: number
-  label: string
-}): Promise<CategoryDatas[]> => {
-  const { categories, board, archive, boardRetentionDays, now, chainId, label } = args
-  const today = Math.floor(now.getTime() / dayMs)
-  return Promise.all(
-    categories.map(async (cat): Promise<CategoryDatas> => {
-      const dayIndex = today - Math.floor(Date.parse(`${cat.isoDay}T00:00:00.000Z`) / dayMs)
-      const fromBoard = dayIndex < boardRetentionDays
-      if (fromBoard) {
-        const content = await board.content({ category: cat.category })
-        const datas = (content[cat.category] ?? []).map((m) => m.data).filter((d): d is Hex => Boolean(d))
-        return { cat, fromBoard, datas }
-      }
-      if (!archive) throw new Error(`${label}: archive required for older day ${cat.isoDay} but none provided`)
-      const rows = await archive.query({ category: cat.category, chainId, limit: 1000 })
-      return { cat, fromBoard, datas: rows.map((r) => r.data).filter((d): d is Hex => Boolean(d)) as Hex[] }
-    }),
-  )
-}
-
 /**
  * Reads the resolved categories, splitting recent days (board) from older days (archive),
  * decodes each entry (skipping junk that `decodeRecord` throws on), validates via
@@ -91,11 +55,29 @@ export const fetchRecords = async (args: FetchRecordsArgs): Promise<CosignRecord
     categoryText,
     chainId,
   } = args
+  const today = Math.floor(now.getTime() / dayMs)
+
   const seen = new Set<Hex>()
   const out: CosignRecordView[] = []
-  const read = await readCategoryDatas({ categories, board, archive, boardRetentionDays, now, chainId, label: 'fetchRecords' })
 
-  for (const { cat, fromBoard, datas } of read) {
+  for (const cat of categories) {
+    const dayIndex = today - Math.floor(Date.parse(`${cat.isoDay}T00:00:00.000Z`) / dayMs)
+    const fromBoard = dayIndex < boardRetentionDays
+
+    // Each row is the hex `data` blob, whatever the source.
+    let datas: Hex[]
+    if (fromBoard) {
+      const content = await board.content({ category: cat.category })
+      datas = (content[cat.category] ?? []).map((m) => m.data).filter((d): d is Hex => Boolean(d))
+    } else {
+      if (!archive)
+        throw new Error(
+          `fetchRecords: archive required for older day ${cat.isoDay} but none provided`,
+        )
+      const rows = await archive.query({ category: cat.category, chainId, limit: 1000 })
+      datas = rows.map((r) => r.data).filter((d): d is Hex => Boolean(d)) as Hex[]
+    }
+
     for (const data of datas) {
       const dedupeKey = keccak256(data)
       if (seen.has(dedupeKey)) continue

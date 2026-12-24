@@ -135,28 +135,6 @@ describe('fetchRecords', () => {
     expect(out.map((r) => r.signer)).toEqual([addr(1)]) // the throwing one is dropped, not propagated
   })
 
-  it('reads every day at once and keeps the day order when answers arrive out of order', async () => {
-    const cats = resolveCategories('cosign', 'wonderland', 3, NOW)
-    const datas = cats.map((_, i) => encodeRecord(rec(digestA, addr(i + 1))))
-    let started = 0
-    const release: (() => void)[] = []
-    const board: BoardClient = {
-      addMessage: async () => '0x',
-      content: async ({ category }) => {
-        started += 1
-        await new Promise<void>((resolve) => release.push(resolve))
-        const i = cats.findIndex((c) => c.category === category)
-        return { [category]: boardRows([datas[i]]) } as Content
-      },
-    }
-    const pending = fetchRecords({ categories: cats, board, boardRetentionDays: 30, now: NOW })
-    await new Promise((resolve) => setTimeout(resolve, 0))
-    expect(started).toBe(3) // all three reads are in flight before any answers
-    for (const resolve of [...release].reverse()) resolve() // answer the last day first
-    const out = await pending
-    expect(out.map((r) => r.signer)).toEqual([addr(1), addr(2), addr(3)])
-  })
-
   it('skips adapter.verify entirely when no adapter is given (accept-all)', async () => {
     const cats = resolveCategories('cosign', 'wonderland', 1, NOW)
     const cat = cats[0].category
