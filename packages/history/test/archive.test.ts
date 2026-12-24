@@ -33,17 +33,19 @@ const message = (over: Partial<RPCMessage> = {}): RPCMessage =>
 
 describe('createArchive', () => {
   it('migrate creates the message_archive table and indexes', async () => {
-    const pool = fakePool([[], [], [], [], []])
+    const pool = fakePool([[], [], [], [], [], []])
     const archive = createArchive({ pool, retention: { days: 365 } })
     await archive.migrate()
     expect(pool.calls[0].text).toMatch(/create table if not exists message_archive/i)
     // The decoded-data column is `data_text`, mirroring `category`/`category_text`.
     expect(pool.calls[0].text).toMatch(/data_text/i)
     expect(pool.calls.some((c) => /create index/i.test(c.text))).toBe(true)
+    // Both sides of the category OR need an index, or a sparse day scans the whole table.
+    expect(pool.calls.some((c) => /on message_archive \(category_text\)/i.test(c.text))).toBe(true)
   })
 
   it('migrate renames the legacy `content` column to `data_text` in place', async () => {
-    const pool = fakePool([[], [], [], [], []])
+    const pool = fakePool([[], [], [], [], [], []])
     const archive = createArchive({ pool, retention: { days: 365 } })
     await archive.migrate()
     // Existing databases carry the old `content` column; the guarded rename brings
