@@ -1,6 +1,19 @@
 # MsgBoard — Progress
 
-Updated: 2026-12-24
+Updated: 2026-12-29
+
+## GAS ORACLE 0.24.1 LIVE; PETITION WINDOW FOUND (2026-12-29)
+
+- Relay (monorepo): the valve session merged the 0.24.1 branch into local master (e93b7fe65) and shipped it in
+  release 20261229191912 (from 41b531e42). Live check: 369 standard tip 44k-50k gwei vs node 41k, paid median 97k;
+  fast 121k-138k vs paid p75 136k. Chain 1 standard 0.001-0.002 vs paid median 0.010. maxFee = exact next-block
+  base fee + tip (since 0.23), not a 25% buffer: it can sit below the current base fee when the base is falling.
+- Explorer (valve-tech/explore 6bea7b1, image published): 0.24.1. Production stays on its pinned trace image
+  until the valve session bumps the explorer-a943 pin (asked 12-29).
+- [ ] DECISION: petitions live 7 days. handlePetitionRequest clamps every `days` to windowDays=7, so a petition
+      drops out of the directory a week after it was posted, and signatures older than 7 days drop out of its
+      tally. That is why days=365 returned the same 144 rows and the 12-07 settled petitions are gone.
+      The archive keeps 365 days; since #139 a day read costs ~0.1 ms.
 
 ## ARCHIVE DAY READS INDEXED (2026-12-24, PRs #137-#139, deployed)
 
@@ -23,8 +36,6 @@ Updated: 2026-12-24
 - #135: the settled count waited on the archive tally (Promise.all). Now it loads alone: "loading", then the
   count in ~1 s. Live check 12-22: loading at 0.5 s, 0 at 3 s, no console errors.
 - msgboard.xyz (packages/ui) still shows no settled count: only petition.msgboard.xyz has that code. Not asked.
-- [ ] The petition directory returns the same 144 rows for days=7 and days=365 (a cap?), and 0 on 369. The two
-      settled petitions (12-07 tests) are not listed, so their settled counts cannot be seen in the site.
 - [ ] Split-replica check: BLOCKED on owner decisions. The replica endpoints answer Cloudflare 403 to this Mac
       and to the box; nothing on the box can alert a person (entropy monitor logs to syslog only).
       Needs (1) a monitor key + a Cloudflare route/allowlist for 88.99.62.98, (2) an alert channel (Telegram
