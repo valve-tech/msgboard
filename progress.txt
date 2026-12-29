@@ -10,9 +10,9 @@ Updated: 2026-12-29
   base fee + tip (since 0.23), not a 25% buffer: it can sit below the current base fee when the base is falling.
 - Explorer (valve-tech/explore 6bea7b1, image published): 0.24.1. Production stays on its pinned trace image
   until the valve session bumps the explorer-a943 pin (asked 12-29).
-- [ ] DECISION: petitions live 7 days. handlePetitionRequest clamps every `days` to windowDays=7, so a petition
-      drops out of the directory a week after it was posted, and signatures older than 7 days drop out of its
-      tally. That is why days=365 returned the same 144 rows and the 12-07 settled petitions are gone.
+- KEPT ON PURPOSE (owner, 2026-12-29: "repeatability is useful"): petitions live 7 days. handlePetitionRequest
+      clamps every `days` to windowDays=7, so a petition drops out of the directory a week after it was posted,
+      and signatures older than 7 days drop out of its tally. Do not raise it. That is why days=365 returned the same 144 rows and the 12-07 settled petitions are gone.
       The archive keeps 365 days; since #139 a day read costs ~0.1 ms.
 
 ## ARCHIVE DAY READS INDEXED (2026-12-24, PRs #137-#139, deployed)
