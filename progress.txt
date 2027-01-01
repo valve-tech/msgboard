@@ -36,12 +36,12 @@ Updated: 2026-12-29
 - #135: the settled count waited on the archive tally (Promise.all). Now it loads alone: "loading", then the
   count in ~1 s. Live check 12-22: loading at 0.5 s, 0 at 3 s, no console errors.
 - msgboard.xyz (packages/ui) still shows no settled count: only petition.msgboard.xyz has that code. Not asked.
-- [ ] Split-replica check: HANDED TO THE VALVE SESSION 12-29 (owner chose Telegram). Design: a timer job on
-      valve-prod reads msgboard_contentPage from each replica over the WireGuard mesh, writes Prometheus
-      textfile metrics (overlap count, cannot-check), and an alert rule goes through the existing
-      Alertmanager -> Telegram. No Cloudflare route, key, or allowlist. Pairs: 369 a/b, 1 a/b (943 and Sepolia
-      are single-node). Rejected: two pinned one.valve.city keys (pins are a rendezvous hash, not chosen, and
-      fail over silently). Waiting for valve to report it live + the alert rule name.
+- Split-replica check: LIVE on valve-prod 2026-12-31 (monorepo master c9b95d76e, released 13:31Z), built by the
+      valve session. Alert group valve-replica-split: ValveReplicaBoardSplit (a and b disjoint in every gradable
+      sample), ValveReplicaBoardUncheckable, ValveReplicaBoardProbeStale -> existing Alertmanager -> Telegram.
+      Metrics: valve_replica_board_{overlap,check_ok,size,last_run_timestamp_seconds}. First run 13:40:25Z:
+      chain 1 overlap 28, chain 369 overlap 36, both check_ok 1. Reported by valve; not verified from this Mac
+      (valve-prod refuses this Mac's key). Pairs: 369 a/b, 1 a/b only.
 - Overnight 12-20 00:00-00:41Z: one.valve.city RPC failed; 3 indexers restart-looped, then recovered.
   Archive took ~1/3 fewer messages that hour.
 
